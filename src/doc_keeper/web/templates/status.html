@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Status · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">Status</h1>
+<p class="sub">Is everything running, and is anything stuck.</p>
+
+<div class="card">
+  <dl class="kv">
+    <dt>Vault</dt>
+    <dd>{% if vault_ok %}<span class="chip good"><span class="dot"></span>Reachable</span>{% else %}<span class="chip bad"><span class="dot"></span>Not reachable</span>{% endif %}
+      <a class="muted" href="{{ vault_url }}" style="margin-left:8px">Open vault</a></dd>
+    <dt>Worker</dt>
+    <dd>{% if worker.alive %}<span class="chip good"><span class="dot"></span>Running</span>{% else %}<span class="chip bad"><span class="dot"></span>Stopped</span>{% endif %}
+      <span class="muted">{{ worker.detail }}</span></dd>
+    <dt>Jobs</dt>
+    <dd class="muted">{% for status, n in jobs.items() %}{{ n }} {{ status }}{% if not loop.last %} · {% endif %}{% else %}none yet{% endfor %}</dd>
+  </dl>
+</div>
+
+<h2 class="sec">Backups</h2>
+<div class="card">
+  {% for label, run in (("Nightly backup", backup), ("Weekly upkeep", maintenance), ("Monthly read-back", readback)) %}
+  <div class="row"><div class="grow"><div class="name">{{ label }}</div>
+    {% if run %}<div class="muted">{{ run.finished | friendly }}</div>
+      {% for s in run.steps %}<div class="{{ 'muted' if s.ok else 'err' }}">{{ "✓" if s.ok else "✗" }} {{ s.step }}: {{ s.detail }}</div>{% endfor %}
+    {% else %}<div class="muted">Not run yet</div>{% endif %}</div>
+    {% if run %}<span class="chip {{ 'good' if run.ok else 'bad' }}">{{ "OK" if run.ok else "Problem" }}</span>{% endif %}</div>
+  {% endfor %}
+  {% if not b2 %}<p class="muted" style="margin:10px 0 0">Offsite copy to Backblaze is not set up yet (see the runbook: owner setup).</p>{% endif %}
+</div>
+
+{% if children %}
+<h2 class="sec">Processes</h2>
+<div class="card">
+{% for c in children %}
+  <div class="row"><div class="grow"><div class="name">{{ c.name }}</div>
+    <div class="muted">pid {{ c.pid }} · up {{ c.uptime_s }}s · restarted {{ c.restarts }}×</div></div>
+    {% if c.running %}<span class="chip good">running</span>{% else %}<span class="chip bad">down</span>{% endif %}</div>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if failed_jobs %}
+<h2 class="sec">Failed jobs</h2>
+<div class="card">
+{% for j in failed_jobs %}
+  <div class="row"><div class="grow"><div class="name">{{ j["kind"] }} #{{ j["id"] }}</div>
+    <div class="err">{{ j["last_error"] }}</div></div><span class="muted">{{ j["updated_at"] | friendly }}</span></div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

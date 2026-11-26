@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Ask · Doc Keeper{% endblock %}
+{% block body %}
+<div id="ask-home">
+  <h1 class="page">Ask Keeper</h1>
+  <p class="sub">Questions about your documents and things, answered by the 4070 on the GPU desktop. Nothing leaves the house, and changes wait for your tap. Conversations are kept for {{ keep_days }} days.</p>
+</div>
+{% include "partials/ask_banner.html" %}
+
+<div class="ask-log" id="ask-log" aria-live="polite" hidden></div>
+
+{% include "partials/ask_compose.html" %}
+
+<div id="ask-list">
+  <div class="chip-row starters">
+    {% for label, question in starters %}<button type="button" class="starter" data-ask="{{ question }}">{{ label }}</button>{% endfor %}
+  </div>
+
+  <h2 class="sec">Conversations</h2>
+  <div class="card list">
+  {% for c in conversations %}
+    <div class="doc-row ask-row">
+      <a class="grow" href="{{ base }}/ask/c/{{ c.id }}">
+        <div class="name">{{ c.title }}</div>
+        <div class="muted">{{ c.updated_at | friendly }}</div>
+      </a>
+      <form method="post" action="{{ base }}/ask/c/{{ c.id }}/delete">
+        <button class="icon-btn" type="submit" aria-label="Delete conversation" data-confirm="Delete this conversation?"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </form>
+    </div>
+  {% else %}
+    <div class="empty">No conversations yet. Ask anything above.</div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/ask.js?v={{ asset_v }}"></script>{% endblock %}

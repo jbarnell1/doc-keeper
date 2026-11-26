@@ -1,0 +1,17 @@
+{# One search result in a "link a document" or "link to a thing" picker. The name gets its own
+   line and the role and Link button sit underneath, so nothing has to share a phone-width row.
+   Callers pass full URLs (action, thumb), so this needs no page context. #}
+{% macro pick_row(action, fields, title, subtitle, roles, selected=None, thumb=None) %}
+<form class="doc-row" method="post" action="{{ action }}">
+  {% for name, value in fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  {% if thumb %}<img class="mini-thumb" src="{{ thumb }}" alt="" loading="lazy">{% endif %}
+  <div class="grow">
+    <div class="name">{{ title }}</div>
+    <div class="muted">{{ subtitle }}</div>
+    <div class="pick-controls">
+      <select name="role" aria-label="Link as">{% for key, label in roles.items() %}<option value="{{ key }}"{% if key == selected %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="btn small" type="submit">Link</button>
+    </div>
+  </div>
+</form>
+{% endmacro %}

@@ -1,0 +1,6 @@
+{% from "partials/_picker.html" import pick_row %}
+{% for r in rows %}
+{{ pick_row(base ~ "/things/" ~ item_id ~ "/documents", {"paperless_id": r.paperless_id},
+            r.title or "Untitled document", type_label(r.doc_type), roles, role_for(r.doc_type),
+            base ~ "/d/" ~ r.paperless_id ~ "/thumb") }}
+{% else %}<div class="muted" style="padding:10px 0">No documents found.</div>{% endfor %}

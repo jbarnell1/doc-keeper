@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if plan_id else "Add" }} plan · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">{{ "Edit " ~ plan.name if plan_id else "Add a plan" }}</h1>
+{% if error %}<div class="card notice"><b>Not saved</b><p class="err">{{ error }}</p></div>{% endif %}
+<form class="stack" method="post" action="{{ base }}/plans/{{ plan_id ~ '/edit' if plan_id else 'new' }}">
+  {% if link_document %}<input type="hidden" name="link_document" value="{{ link_document }}">{% endif %}
+  <div class="card stack">
+    <label class="field">Name <input name="name" required value="{{ plan.name or '' }}" placeholder="e.g. Car insurance, Netflix, Costco"></label>
+    <div class="inline">
+      <label class="field">Kind <select name="kind">{% for key, label in kinds.items() %}<option value="{{ key }}"{% if plan.kind == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="field">Company <input name="provider" value="{{ plan.provider or '' }}"></label>
+    </div>
+    <label class="field">Policy, member or account number <input name="account_hint" class="mono" value="{{ plan.account_hint or '' }}"><span class="hint">Bank, loan and utility numbers keep only the last 4 digits.</span></label>
+    <div class="inline">
+      <label class="field">Costs <input name="cost_cents" inputmode="decimal" placeholder="$0.00" value="{{ plan.cost_cents or '' }}"></label>
+      <label class="field">How often <select name="period">{% for key, label in periods.items() %}<option value="{{ key }}"{% if plan.period == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="inline">
+      <label class="field">Renews or ends <input name="renews_on" type="date" value="{{ plan.renews_on or '' }}"></label>
+      <label class="check"><input type="checkbox" name="auto_renew" value="1"{% if plan.auto_renew in (True, "1", "on") %} checked{% endif %}> Renews automatically</label>
+    </div>
+    <div class="inline">
+      <label class="field">Covers <select name="item_id"><option value="">Nothing specific</option>{% for t in things %}<option value="{{ t.id }}"{% if (plan.item_id | string) == (t.id | string) %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+      <label class="field">For <select name="person_id"><option value="">Household</option>{% for p in people %}<option value="{{ p.id }}"{% if (plan.person_id | string) == (p.id | string) %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="field">Status <select name="status">{% for s in ("active", "cancelled", "expired") %}<option value="{{ s }}"{% if (plan.status or "active") == s %} selected{% endif %}>{{ s | capitalize }}</option>{% endfor %}</select></label>
+  </div>
+  <label class="field">Notes <textarea name="notes">{{ plan.notes or '' }}</textarea></label>
+  <div class="sticky-save"><button class="btn" type="submit" style="width:100%">Save</button></div>
+</form>
+{% endblock %}

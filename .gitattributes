@@ -1,0 +1,10 @@
+# The app runs inside WSL from /mnt/c/doc_keeper, so every text file stays LF.
+# CRLF breaks shebangs ("bad interpreter") and makes diffs noisy.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.vbs text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+*.onnx binary

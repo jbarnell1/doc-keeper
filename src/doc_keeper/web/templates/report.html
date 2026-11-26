@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Value report · Doc Keeper{% endblock %}
+{% block body %}
+<div class="title-row">
+  <h1 class="page">What we own</h1>
+  <a class="btn small ghost" href="{{ base }}/things/report.csv">Spreadsheet</a>
+</div>
+<p class="sub">For insurance: every thing, what it is worth, and the paperwork that proves it.</p>
+<div class="stats">
+  <div class="stat"><div class="n">{{ fmt(report.total_cents) or "$0.00" }}</div><div class="l">Total value</div></div>
+  <div class="stat"><div class="n">{{ fmt(report.insured_cents) or "$0.00" }}</div><div class="l">Marked insured</div></div>
+  <div class="stat"><div class="n">{{ report.rows | length }}</div><div class="l">Things</div></div>
+  <div class="stat"><div class="n">{{ report.missing_receipts }}</div><div class="l">No receipt</div></div>
+</div>
+{% set ns = namespace(place=None) %}
+<div class="card list">
+{% for r in report.rows %}
+  {% if r.location != ns.place %}{% set ns.place = r.location %}<div class="group-head">{{ r.location }}</div>{% endif %}
+  <a class="doc-row" href="{{ base }}/things/{{ r.item.id }}">
+    <div class="grow"><div class="name">{{ r.item.name }}{% if r.item.quantity > 1 %} ×{{ r.item.quantity }}{% endif %}</div>
+      <div class="muted">{{ [r.item.subtitle, r.item.serial_number and ("SN " ~ r.item.serial_number)] | select | join(" · ") }}</div>
+      <div class="{{ 'ok-line' if r.has_receipt else 'exp' }}">{{ r.proof[0] if r.proof else "No documents linked" }}</div></div>
+    <span class="mono">{{ fmt(r.value_cents) or "?" }}</span>
+  </a>
+{% else %}<div class="empty">Add things to build the report.</div>{% endfor %}
+</div>
+{% endblock %}

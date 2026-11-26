@@ -1,0 +1,12 @@
+<div class="ask-action" data-action="{{ a.id }}" data-status="{{ a.status }}">
+  <div class="ask-action-hd">Change to make</div>
+  <div class="ask-action-what">{{ a.summary }}</div>
+  {% if a.status == "pending" %}
+  <div class="ask-action-row">
+    <button class="btn small" type="button" data-decide="confirm">Confirm</button>
+    <button class="btn small ghost" type="button" data-decide="cancel">Cancel</button>
+  </div>
+  {% else %}
+  <div class="chip {{ {'done': 'good', 'failed': 'bad'}.get(a.status, 'muted') }}">{{ {"done": "Done", "cancelled": "Cancelled", "failed": "Did not work"}[a.status] }}</div>
+  {% endif %}
+</div>

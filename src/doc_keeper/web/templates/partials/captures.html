@@ -1,0 +1,18 @@
+<div class="card"{% if polling %} hx-get="{{ base }}/partials/captures" hx-trigger="every 3s" hx-target="#captures" hx-swap="innerHTML"{% endif %}>
+{% for c in captures %}
+  {% set label, tone = labels[c.status] %}
+  <div class="row">
+    <div class="grow">
+      <div class="name">{% if c.paperless_id %}<a class="plain" href="{{ base }}/d/{{ c.paperless_id }}">{% endif %}{{ c.hints.get("title") or ("Shared file" if c.source == "share" else "Capture") }}{% if c.paperless_id %}</a>{% endif %}</div>
+      <div class="muted">{{ c.created_at | friendly }}{% if c.paperless_id %} · document #{{ c.paperless_id }}{% endif %}</div>
+      {% if c.status == "failed" and c.error %}<div class="err">{{ c.error }}</div>{% endif %}
+    </div>
+    <span class="chip {{ tone }}"><span class="dot"></span>{{ label }}</span>
+    {% if c.status == "failed" %}
+    <button class="btn small ghost" hx-post="{{ base }}/captures/{{ c.id }}/retry" hx-swap="none">Retry</button>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="empty">Nothing captured yet. Tap <b>Capture</b> to file your first document.</div>
+{% endfor %}
+</div>

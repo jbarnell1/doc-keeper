@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homelab apps</title>
+<meta name="color-scheme" content="dark light">
+<!-- A plain page on purpose: no manifest and no service worker, so it can never claim the other
+     apps' links on Android (they share this host; see doc_keeper ADR-002). Served straight by
+     `tailscale serve` from C:\doc_keeper\deploy\launcher (deploy/owner/tailscale-serve.ps1). -->
+<style>
+  :root { --bg: #0c0f13; --card: #161b23; --border: #252e3a; --text: #e8edf3; --muted: #8e99a8;
+    --good: #5fd4a0; --down: #e2725b; --accent: #e3b25b; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f4f5f7; --card: #ffffff; --border: #dde1e7; --text: #18202b; --muted: #5a6576;
+      --good: #1f9d6b; --down: #c4452c; --accent: #9a6510; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .92rem; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  a.app { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center;
+    padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    color: inherit; text-decoration: none; min-width: 0; }
+  a.app:hover, a.app:focus-visible { border-color: var(--accent); outline: none; }
+  .icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
+    font-weight: 800; background: var(--border); overflow: hidden; }
+  .icon img { width: 100%; height: 100%; object-fit: cover; }
+  .name { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.up { background: var(--good); } .dot.down { background: var(--down); }
+  .what { color: var(--muted); font-size: .84rem; }
+  .where { color: var(--muted); font-size: .74rem; font-family: ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere; }
+  footer { margin-top: 22px; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Homelab apps</h1>
+  <p class="sub">On the GPU desktop, reachable from any device signed in to your Tailscale. A green dot means the app is answering.</p>
+  <div class="apps">
+    <a class="app" href="/docs/" data-ping="/docs/healthz">
+      <span class="icon"><img src="/docs/static/icons/icon-192.png" alt=""></span>
+      <span><span class="name">Doc Keeper <span class="dot"></span></span>
+        <span class="what">Documents, things and plans</span><br><span class="where">/docs/</span></span></a>
+    <a class="app" href="/studio/" data-ping="/studio/healthz">
+      <span class="icon"><img src="/studio/static/icon.svg" alt=""></span>
+      <span><span class="name">Scripture Studio <span class="dot"></span></span>
+        <span class="what">Scripture video generator</span><br><span class="where">/studio/</span></span></a>
+    <a class="app" href="/listener/" data-ping="/listener/healthz">
+      <span class="icon"><img src="/listener/static/icon.svg" alt=""></span>
+      <span><span class="name">Listener <span class="dot"></span></span>
+        <span class="what">Your day, captured and sorted</span><br><span class="where">/listener/</span></span></a>
+    <a class="app" href="https://gpu-desktop.example.ts.net:10011/clips/" data-ping="https://gpu-desktop.example.ts.net:10011/clips/healthz">
+      <span class="icon"><img src="https://gpu-desktop.example.ts.net:10011/clips/static/icon.svg" alt=""></span>
+      <span><span class="name">Clip Studio <span class="dot"></span></span>
+        <span class="what">Review and post clips</span><br><span class="where">:10011/clips/</span></span></a>
+    <a class="app" href="https://gpu-desktop.example.ts.net:10012/nightshift/" data-ping="https://gpu-desktop.example.ts.net:10012/nightshift/healthz">
+      <span class="icon"><img src="https://gpu-desktop.example.ts.net:10012/nightshift/static/icon-192.png" alt=""></span>
+      <span><span class="name">Night Shift <span class="dot"></span></span>
+        <span class="what">Overnight agents</span><br><span class="where">:10012/nightshift/</span></span></a>
+    <a class="app" href="https://gpu-desktop.example.ts.net:10020/" data-ping="https://gpu-desktop.example.ts.net:10020/api/">
+      <span class="icon">V</span>
+      <span><span class="name">Vault <span class="dot"></span></span>
+        <span class="what">Paperless, for bulk document work</span><br><span class="where">:10020/</span></span></a>
+  </div>
+  <footer>Install each app from its own page (Chrome menu, Install app). This page is only a list.</footer>
+</main>
+<script>
+  // Apps on other ports are written against a placeholder host; point them at the host serving
+  // this page, so the file carries no tailnet name.
+  var PLACEHOLDER = "gpu-desktop.example.ts.net";
+  document.querySelectorAll("a.app, a.app img").forEach(function (el) {
+    ["href", "src", "data-ping"].forEach(function (attr) {
+      var value = el.getAttribute(attr);
+      if (value && value.indexOf(PLACEHOLDER) !== -1) {
+        el.setAttribute(attr, value.split(PLACEHOLDER).join(location.hostname));
+      }
+    });
+  });
+  // A letter when an icon cannot load (the app is down, or has none).
+  document.querySelectorAll(".icon img").forEach(function (img) {
+    img.addEventListener("error", function () {
+      var box = img.parentNode;
+      box.textContent = img.closest("a").querySelector(".name").textContent.trim().charAt(0);
+    });
+  });
+  // Up or down: any answer counts (an opaque no-cors response), only a failed connection is down.
+  document.querySelectorAll("a.app").forEach(function (a) {
+    var dot = a.querySelector(".dot");
+    var url = a.dataset.ping;
+    var timer = new AbortController();
+    setTimeout(function () { timer.abort(); }, 6000);
+    fetch(url, { mode: "no-cors", cache: "no-store", signal: timer.signal })
+      .then(function () { dot.classList.add("up"); dot.title = "Answering"; })
+      .catch(function () { dot.classList.add("down"); dot.title = "Not answering"; });
+  });
+</script>
+</body>
+</html>

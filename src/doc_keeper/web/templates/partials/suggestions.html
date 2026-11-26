@@ -1,0 +1,11 @@
+{% for s in suggestions %}
+<div class="row suggestion">
+  <div class="grow">
+    <div class="name">{{ s.headline }}</div>
+    <div class="muted">{% if s.payload.get("purchase_price_cents") %}{{ "$%.2f" | format(s.payload.purchase_price_cents / 100) }} · {% endif %}{% if s.paperless_id %}<a href="{{ base }}/d/{{ s.paperless_id }}">from a document</a>{% endif %}</div>
+  </div>
+  <form method="post" action="{{ base }}/suggestions/{{ s.id }}/accept"><button class="btn small" type="submit">Yes</button></form>
+  {% if s.kind in ("new_item", "new_vehicle", "new_subscription") %}<a class="btn small ghost" href="{{ base }}/suggestions/{{ s.id }}/edit">Edit</a>{% endif %}
+  <form method="post" action="{{ base }}/suggestions/{{ s.id }}/dismiss"><input type="hidden" name="next" value="{{ next_url or '/' }}"><button class="btn small ghost" type="submit" aria-label="No thanks">No</button></form>
+</div>
+{% endfor %}

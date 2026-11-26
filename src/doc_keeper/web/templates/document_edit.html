@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Edit · {{ values.title or "Document" }} · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">Edit details</h1>
+<p class="sub">Saved to the vault too. When Keeper reads this document again, it keeps what you set here.</p>
+{% if error %}<div class="card notice"><b>Not saved</b><p class="err">{{ error }}</p></div>{% endif %}
+
+<form class="stack" method="post" action="{{ base }}/d/{{ paperless_id }}/edit">
+  <div class="card stack">
+    <label class="field">Title <input name="title" required maxlength="128" value="{{ values.title }}"></label>
+    <label class="field">Type
+      <select name="doc_type">
+        {% for group, types in doc_types | groupby("group") %}
+        <optgroup label="{{ group }}">{% for t in types %}<option value="{{ t.slug }}"{% if t.slug == values.doc_type %} selected{% endif %}>{{ t.label }}</option>{% endfor %}</optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">From <input name="correspondent" list="known-correspondents" autocomplete="off" maxlength="128" value="{{ values.correspondent }}" placeholder="e.g. The Home Depot"></label>
+    <datalist id="known-correspondents">{% for name in form.correspondents %}<option value="{{ name }}">{% endfor %}</datalist>
+    <div class="inline">
+      <label class="field">Date <input type="date" name="created_date" value="{{ values.created_date }}"></label>
+      <label class="field">Issued <input type="date" name="issued_on" value="{{ values.issued_on }}"></label>
+      <label class="field">Expires <input type="date" name="expires_on" value="{{ values.expires_on }}"></label>
+    </div>
+    <div class="inline">
+      <label class="field">Amount <input name="amount" inputmode="decimal" value="{{ values.amount }}" placeholder="0.00"></label>
+      <label class="field">Currency <input name="currency" maxlength="3" autocapitalize="characters" value="{{ values.currency }}"></label>
+    </div>
+  </div>
+
+  <h2 class="sec">Numbers and details</h2>
+  <div class="card stack">
+    {% for f in form.facts %}
+    <label class="field">{{ f.label }}
+      <input name="fact__{{ f.key }}" class="mono"{% if f.is_date %} type="date"{% endif %} value="{{ values.get('fact__' ~ f.key, f.value) }}">
+      <span class="hint">{{ f.source }}. Clear it to remove it.</span>
+    </label>
+    {% else %}
+    <p class="muted">Keeper has not found any numbers on this document.</p>
+    {% endfor %}
+    <div class="inline add-row">
+      <label class="field">Add a detail
+        <select name="new_fact_key"><option value="">Choose</option>{% for key, label in form.addable %}<option value="{{ key }}"{% if values.new_fact_key == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <label class="field">Value <input name="new_fact_value" class="mono" value="{{ values.new_fact_value or '' }}"></label>
+    </div>
+  </div>
+
+  <div class="sticky-save stack">
+    <button class="btn" type="submit" style="width:100%">Save</button>
+  </div>
+  <a class="btn ghost" href="{{ base }}/d/{{ paperless_id }}">Cancel</a>
+</form>
+{% endblock %}

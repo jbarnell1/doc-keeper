@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Documents · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">Documents</h1>
+<form class="searchbar" action="{{ base }}/documents" method="get" role="search">
+  <input type="search" name="q" id="q" value="{{ q }}" placeholder="Search: dishwasher, passport, WDT750..."
+         autocomplete="off" enterkeyhint="search" aria-label="Search documents"
+         hx-get="{{ base }}/partials/documents" hx-trigger="input changed delay:350ms, search"
+         hx-target="#results" hx-include="closest form" hx-push-url="{{ base }}/documents">
+  {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+  {% if expiring %}<input type="hidden" name="expiring" value="true">{% endif %}
+</form>
+
+<nav class="chips" aria-label="Filter">
+  <a class="chip{% if not group and not expiring %} on{% endif %}" href="{{ base }}/documents{% if q %}?q={{ q | urlencode }}{% endif %}">All</a>
+  <a class="chip warnish{% if expiring %} on{% endif %}" href="{{ base }}/documents?expiring=true{% if q %}&q={{ q | urlencode }}{% endif %}">Expiring soon</a>
+  {% for g in groups %}
+  <a class="chip{% if group == g %} on{% endif %}" href="{{ base }}/documents?group={{ g | urlencode }}{% if q %}&q={{ q | urlencode }}{% endif %}">{{ g }}</a>
+  {% endfor %}
+</nav>
+
+<div id="results">{% include "partials/documents.html" %}</div>
+{% endblock %}

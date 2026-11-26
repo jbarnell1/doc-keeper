@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">Keep it safe</h1>
+<p class="sub">Snap a document or add files. Everything stays on your homelab.</p>
+
+<div class="hero">
+  <a class="capture" href="{{ base }}/capture?start=camera">
+    <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
+    <b>Capture</b><span>Photograph one or more pages</span>
+  </a>
+  <a class="upload" href="{{ base }}/capture?start=files">
+    <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>
+    <b>Add files</b><span>PDFs, screenshots, photos</span>
+  </a>
+</div>
+
+<div id="phone-queue" class="card" hidden>
+  <div class="queue-item"><span class="chip warn"><span class="dot"></span>On this phone</span>
+    <span class="grow muted" data-queue-summary></span>
+    <button class="btn small ghost" type="button" data-queue-flush>Send now</button></div>
+</div>
+
+<a id="phone-drafts" class="card queue-item" hidden>
+  <span class="chip info"><span class="dot"></span>Shared</span>
+  <span class="grow" data-drafts-summary></span><span class="muted">Review</span>
+</a>
+
+{% if upcoming %}
+<h2 class="sec">Coming up</h2>
+<div class="card">{% include "partials/reminders.html" %}
+  <a class="muted see-all" href="{{ base }}/reminders">See everything coming up</a></div>
+{% endif %}
+
+{% if suggestions %}
+<h2 class="sec">Keeper suggests</h2>
+<div class="card">{% include "partials/suggestions.html" %}</div>
+{% endif %}
+
+{% if review %}
+<h2 class="sec">Needs a look</h2>
+<div class="card">
+  {% for d in review %}
+  <a class="row link-row" href="{{ base }}/d/{{ d.paperless_id }}">
+    <div class="grow"><div class="name">{{ d.title or "Untitled document" }}</div>
+      <div class="muted">{{ d.review_reason or "Keeper was not sure about this reading" }}</div></div>
+    <span class="chip warn">Check</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2 class="sec">Recent</h2>
+<div id="captures" hx-get="{{ base }}/partials/captures" hx-trigger="captures-changed from:body" hx-swap="innerHTML">
+  {% include "partials/captures.html" %}
+</div>
+{% endblock %}

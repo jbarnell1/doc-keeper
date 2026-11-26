@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Settings · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">Settings</h1>
+{% if error %}<div class="card notice"><p class="err">{{ error }}</p></div>{% endif %}
+
+<a class="card status-strip" href="{{ base }}/status">
+  <span class="chip {{ 'good' if vault_ok else 'bad' }}"><span class="dot"></span>Vault {{ "ok" if vault_ok else "down" }}</span>
+  <span class="chip {{ 'good' if worker.alive else 'bad' }}"><span class="dot"></span>Worker {{ "running" if worker.alive else "stopped" }}</span>
+  <span class="grow"></span><span class="muted">Status</span>
+</a>
+
+<h2 class="sec" id="people">Household</h2>
+<div class="card">
+  {% for p in people %}
+  <details class="row-edit">
+    <summary class="row"><div class="grow"><div class="name">{{ p.name }}{% if p.is_self %} <span class="chip good">You</span>{% endif %}</div>
+      <div class="muted">{{ p.relationship or "" }}</div></div><span class="muted">Edit</span></summary>
+    <form class="stack" method="post" action="{{ base }}/settings/people/{{ p.id }}">
+      <label class="field">Name <input name="name" value="{{ p.name }}" required></label>
+      <div class="inline">
+        <label class="field">Relationship <select name="relationship"><option value=""></option>{% for r in relationships %}<option{% if p.relationship == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+        <label class="field">Birthday <input name="birth_date" type="date" value="{{ p.birth_date or '' }}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="is_self" value="1"{% if p.is_self %} checked{% endif %}> This is me</label>
+      <div class="actions"><button class="btn small" type="submit">Save</button>
+        <button class="btn small ghost" type="submit" formaction="{{ base }}/settings/people/{{ p.id }}/delete" data-confirm="Remove {{ p.name }} from the household? Their documents stay in the vault.">Remove</button></div>
+    </form>
+  </details>
+  {% else %}<div class="muted">Add the people in your household so documents can be filed by person.</div>{% endfor %}
+  <form class="inline add-row" method="post" action="{{ base }}/settings/people">
+    <input name="name" placeholder="Name, as on their ID" required aria-label="Name">
+    <select name="relationship" aria-label="Relationship"><option value="">Relationship</option>{% for r in relationships %}<option>{{ r }}</option>{% endfor %}</select>
+    <label class="check"><input type="checkbox" name="is_self" value="1"> Me</label>
+    <button class="btn small" type="submit">Add</button>
+  </form>
+</div>
+
+<h2 class="sec" id="places">Places</h2>
+<div class="card">
+  {% for p in places %}
+  <div class="row"><div class="grow">{{ p.path }}</div>
+    <form method="post" action="{{ base }}/settings/places/{{ p.id }}/delete" data-confirm="Remove the place {{ p.path }}? Things there stay, without a place."><button class="x" type="submit" aria-label="Remove {{ p.path }}"><svg class="ic" aria-hidden="true" style="width:18px;height:18px"><use href="#i-x"/></svg></button></form></div>
+  {% else %}<div class="muted">Rooms and storage spots, so you can find things later.</div>{% endfor %}
+  <form class="inline add-row" method="post" action="{{ base }}/settings/places">
+    <input name="name" placeholder="e.g. Kitchen, Garage, Safe" required aria-label="Place name">
+    <select name="parent_id" aria-label="Inside"><option value="">Top level</option>{% for p in places %}<option value="{{ p.id }}">inside {{ p.path }}</option>{% endfor %}</select>
+    <button class="btn small" type="submit">Add</button>
+  </form>
+</div>
+
+<h2 class="sec" id="knobs">How Keeper works</h2>
+<form class="card stack" method="post" action="{{ base }}/settings/knobs">
+  {% for group, specs in groups %}
+  <div class="knob-group"><div class="muted knob-head">{{ group }}</div>
+  {% for t in specs %}
+    {% if t.default is sameas true or t.default is sameas false %}
+    <label class="check"><input type="checkbox" name="{{ t.key }}" value="1"{% if values[t.key] %} checked{% endif %}> {{ t.label }}<span class="hint">{{ t.help }}</span></label>
+    {% elif t.choices %}
+    <label class="field">{{ t.label }} <select name="{{ t.key }}">{% for c in t.choices %}<option{% if values[t.key] == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select><span class="hint">{{ t.help }}</span></label>
+    {% else %}
+    <label class="field">{{ t.label }}{% if t.unit %} ({{ t.unit }}){% endif %} <input name="{{ t.key }}" value="{{ values[t.key] }}"{% if t.minimum is not none %} inputmode="decimal"{% endif %}><span class="hint">{{ t.help }}</span></label>
+    {% endif %}
+  {% endfor %}
+  </div>
+  {% endfor %}
+  <div class="actions"><button class="btn small" type="submit">Save settings</button>
+    <button class="btn small ghost" type="submit" formaction="{{ base }}/settings/email-test">Send a test email</button></div>
+</form>
+
+<h2 class="sec">Vault</h2>
+<div class="card"><p class="muted" style="margin:0">The full archive with every original is the Paperless vault on your desktop: <a href="{{ vault_url }}">{{ vault_url }}</a></p></div>
+{% endblock %}

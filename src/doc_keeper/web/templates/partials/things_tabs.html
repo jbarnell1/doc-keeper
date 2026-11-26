@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Kinds">
+  <a class="tab{% if kind == 'thing' %} on{% endif %}" href="{{ base }}/things?kind=thing">Things</a>
+  <a class="tab{% if kind == 'vehicle' %} on{% endif %}" href="{{ base }}/things?kind=vehicle">Vehicles</a>
+  <a class="tab{% if kind == 'property' %} on{% endif %}" href="{{ base }}/things?kind=property">Home</a>
+  <a class="tab{% if kind is not defined or kind == 'plans' %} on{% endif %}" href="{{ base }}/plans">Plans</a>
+</nav>

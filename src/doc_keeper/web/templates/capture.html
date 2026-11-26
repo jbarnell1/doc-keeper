@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Capture · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">New document</h1>
+<p class="sub">Add every page of one document, then save. Photos are kept exactly as taken.<span class="desktop-only"> On a computer, drop files anywhere on this page or paste a screenshot.</span></p>
+<div class="drop-overlay" id="drop-overlay" hidden><div>Drop to add these pages</div></div>
+
+<input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+{# Images only and no capture attribute: Chrome on Android opens the system Photo Picker, with
+   multi-select. Adding PDFs to accept would switch it to the Files app, hence a separate input. #}
+<input id="photo-input" type="file" accept="image/*" multiple hidden>
+<input id="file-input" type="file" accept="{{ accept }}" multiple hidden>
+
+<div class="stack" id="capture" data-max-pages="{{ max_pages }}" data-whole="{{ whole }}">
+  <div class="actions">
+    <button class="btn wide" type="button" id="take-photo"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Take photo</button>
+    <button class="btn ghost" type="button" id="pick-photos"><svg class="ic" aria-hidden="true"><use href="#i-photos"/></svg>Choose photos</button>
+    <button class="btn ghost" type="button" id="pick-files"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Add files</button>
+  </div>
+
+  <div class="card" id="pages-card" hidden>
+    <div class="pages" id="pages"></div>
+    <div class="split-row" id="split-row" hidden>
+      <label class="check"><input type="checkbox" id="split"> Save each page as its own document</label>
+      <span class="hint" id="split-hint">For a batch of separate receipts or papers. Leave it off when these are the pages of one document.</span>
+    </div>
+  </div>
+
+  <details class="card" id="details">
+    <summary>Details (optional)</summary>
+    <div class="stack" style="margin-top:14px">
+      <label class="field">What is it?
+        <select id="doc-type">
+          <option value="">Let Keeper work it out</option>
+          {% for t in doc_types %}<option value="{{ t.slug }}">{{ t.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">Title <input id="doc-title" maxlength="200" placeholder="e.g. Dishwasher receipt"></label>
+      {% if people %}<label class="field">Whose is it?
+        <select id="doc-person"><option value="">Not about one person</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      </label>{% endif %}
+      {% if things %}<label class="field">Goes with
+        <select id="doc-thing"><option value="">Nothing yet</option>{% for t in things %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+      </label>{% endif %}
+      <label class="field">Note <textarea id="doc-note" maxlength="2000" placeholder="Anything you want to remember about it"></textarea></label>
+    </div>
+  </details>
+
+  <div class="sticky-save">
+    <button class="btn" type="button" id="save" style="width:100%" disabled>Save document</button>
+  </div>
+
+  <div id="phone-queue" class="card" hidden>
+    <div class="queue-item"><span class="chip warn"><span class="dot"></span>Waiting on this phone</span>
+      <span class="grow muted" data-queue-summary></span>
+      <button class="btn small ghost" type="button" data-queue-flush>Send now</button></div>
+    <div id="queue-errors" class="stack" style="margin-top:10px"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/capture.js?v={{ asset_v }}"></script>{% endblock %}

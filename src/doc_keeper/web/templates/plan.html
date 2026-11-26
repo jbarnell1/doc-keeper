@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.name }} · Doc Keeper{% endblock %}
+{% block body %}
+<div class="title-row">
+  <div class="grow">
+    <span class="chip muted">{{ kinds.get(plan.kind) }}{% if plan.status != "active" %} · {{ plan.status }}{% endif %}</span>
+    <h1 class="page">{{ plan.name }}</h1>
+    <div class="muted">{{ plan.provider or "" }}</div>
+  </div>
+  <a class="btn small ghost" href="{{ base }}/plans/{{ plan.id }}/edit">Edit</a>
+</div>
+<div class="card"><dl class="kv">
+  {% if plan.account_hint %}<dt>Number</dt><dd class="mono">{{ plan.account_hint }}</dd>{% endif %}
+  {% if plan.cost_cents %}<dt>Costs</dt><dd>{{ fmt(plan.cost_cents) }} {{ (periods.get(plan.period) or "") | lower }}{% if plan.yearly_cents and plan.period != "yearly" %} <span class="muted">({{ fmt(plan.yearly_cents) }} a year)</span>{% endif %}</dd>{% endif %}
+  {% if plan.renews_on %}<dt>{{ "Renews" if plan.auto_renew else "Ends" }}</dt><dd><b>{{ plan.renews_on }}</b></dd>{% endif %}
+  {% if thing %}<dt>Covers</dt><dd><a href="{{ base }}/things/{{ thing.id }}">{{ thing.name }}</a></dd>{% endif %}
+  {% if person %}<dt>For</dt><dd>{{ person.name }}</dd>{% endif %}
+</dl>{% if plan.notes %}<p class="summary">{{ plan.notes }}</p>{% endif %}</div>
+
+<h2 class="sec">Documents</h2>
+<div class="card list">
+  {% for d in documents %}
+  <div class="doc-row">
+    <a href="{{ base }}/d/{{ d.paperless_id }}"><img class="mini-thumb" src="{{ base }}/d/{{ d.paperless_id }}/thumb" alt="" loading="lazy"></a>
+    <a class="grow plain" href="{{ base }}/d/{{ d.paperless_id }}"><div class="name">{{ d.title or "Untitled document" }}</div>
+      <div class="muted">{{ roles.get(d.role, d.role) }}{% if d.created_date %} · {{ d.created_date }}{% endif %}</div></a>
+    <form method="post" action="{{ base }}/plans/{{ plan.id }}/documents/{{ d.paperless_id }}/remove"><input type="hidden" name="role" value="{{ d.role }}">
+      <button class="x" type="submit" aria-label="Unlink"><svg class="ic" aria-hidden="true" style="width:18px;height:18px"><use href="#i-x"/></svg></button></form>
+  </div>
+  {% else %}<div class="empty">No documents yet. Link the policy, card or contract.</div>{% endfor %}
+</div>
+<details class="card picker">
+  <summary>Link a document</summary>
+  <input type="search" name="q" placeholder="Search documents" aria-label="Search documents to link" hx-get="{{ base }}/plans/{{ plan.id }}/doc-picker" hx-trigger="input changed delay:300ms, load" hx-target="next .picker-results" style="margin-top:12px">
+  <div class="picker-results"></div>
+</details>
+<form method="post" action="{{ base }}/plans/{{ plan.id }}/delete" class="danger-zone" data-confirm="Delete {{ plan.name }}? Its documents stay in the vault.">
+  <button class="btn ghost small" type="submit">Delete this plan</button>
+</form>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · Doc Keeper{% endblock %}
+{% block body %}
+<div class="title-row">
+  <div class="grow">
+    <span class="chip muted">{{ {"thing": "Thing", "vehicle": "Vehicle", "property": "Property"}[item.kind] }}{% if item.status != "active" %} · {{ item.status }}{% endif %}</span>
+    <h1 class="page">{{ item.name }}</h1>
+    <div class="muted">{{ [item.subtitle, place] | select | join(" · ") }}</div>
+  </div>
+  <a class="btn small ghost" href="{{ base }}/things/{{ item.id }}/edit">Edit</a>
+</div>
+
+<div class="card">
+  <dl class="kv">
+    {% if owner %}<dt>Belongs to</dt><dd>{{ owner.name }}</dd>{% endif %}
+    {% if item.category %}<dt>Category</dt><dd>{{ item.category }}</dd>{% endif %}
+    {% if item.serial_number %}<dt>Serial</dt><dd class="mono">{{ item.serial_number }}</dd>{% endif %}
+    {% if item.model_number %}<dt>Model</dt><dd class="mono">{{ item.model_number }}</dd>{% endif %}
+    {% for key, value in item.attrs.items() %}<dt>{{ key | replace("_", " ") | capitalize }}</dt><dd{% if key in ("vin", "plate", "parcel_id") %} class="mono"{% endif %}>{{ "{:,}".format(value) if key == "odometer" else value }}</dd>{% endfor %}
+    {% if item.purchase_date or item.purchase_from %}<dt>Bought</dt><dd>{{ [item.purchase_date, item.purchase_from] | select | join(" from ") }}</dd>{% endif %}
+    {% if item.purchase_price_cents %}<dt>Paid</dt><dd>{{ fmt(item.purchase_price_cents) }}</dd>{% endif %}
+    {% if item.value_cents %}<dt>Worth now</dt><dd>{{ fmt(item.value_cents) }}</dd>{% endif %}
+    <dt>Warranty</dt><dd>{% if item.warranty_state == "lifetime" %}Lifetime{% elif item.warranty_expires %}{{ "Until" if item.warranty_state == "active" else "Ended" }} {{ item.warranty_expires }}{% else %}<span class="muted">Not recorded</span>{% endif %}{% if item.warranty_details %} · {{ item.warranty_details }}{% endif %}</dd>
+    <dt>Insured</dt><dd>{{ "Yes" if item.insured else "No" }}</dd>
+    {% if item.status != "active" and item.sold_date %}<dt>Gone</dt><dd>{{ item.sold_date }}{% if item.sold_to %} to {{ item.sold_to }}{% endif %}{% if item.sold_price_cents %} for {{ fmt(item.sold_price_cents) }}{% endif %}</dd>{% endif %}
+  </dl>
+  {% if item.notes %}<p class="summary">{{ item.notes }}</p>{% endif %}
+</div>
+
+<h2 class="sec">Documents</h2>
+<div class="card list">
+  {% for d in documents %}
+  <div class="doc-row">
+    <a href="{{ base }}/d/{{ d.paperless_id }}"><img class="mini-thumb" src="{{ base }}/d/{{ d.paperless_id }}/thumb" alt="" loading="lazy"></a>
+    <a class="grow plain" href="{{ base }}/d/{{ d.paperless_id }}">
+      <div class="name">{{ d.title or "Untitled document" }}</div>
+      {% set role_label = roles.get(d.role, d.role) %}<div class="muted">{{ role_label }}{% if type_label(d.doc_type) != role_label %} · {{ type_label(d.doc_type) }}{% endif %}{% if d.created_date %} · {{ d.created_date }}{% endif %}</div>
+    </a>
+    <form method="post" action="{{ base }}/things/{{ item.id }}/documents/{{ d.paperless_id }}/remove">
+      <input type="hidden" name="role" value="{{ d.role }}">
+      <button class="x" type="submit" aria-label="Unlink {{ d.title }}"><svg class="ic" aria-hidden="true" style="width:18px;height:18px"><use href="#i-x"/></svg></button>
+    </form>
+  </div>
+  {% else %}<div class="empty">No documents yet. Link a receipt, manual or warranty below.</div>{% endfor %}
+</div>
+<details class="card picker">
+  <summary>Link a document</summary>
+  <input type="search" name="q" placeholder="Search documents" aria-label="Search documents to link"
+         hx-get="{{ base }}/things/{{ item.id }}/doc-picker" hx-trigger="input changed delay:300ms, load"
+         hx-target="next .picker-results" style="margin-top:12px">
+  <div class="picker-results"></div>
+</details>
+
+<h2 class="sec" id="upkeep">Upkeep</h2>
+<div class="card">
+  {% for p in plans %}
+  <div class="row">
+    <div class="grow"><div class="name">{{ p.name }}</div>
+      <div class="muted">{{ p.every }}{% if p.last_done_on %} · last {{ p.last_done_on }}{% endif %}{% if p.last_done_miles %} at {{ "{:,}".format(p.last_done_miles) }} mi{% endif %}</div></div>
+    {% if p.next_due_on %}<span class="chip {{ 'bad' if p.next_due_on < today else 'info' }}">{{ "Overdue" if p.next_due_on < today else "Due" }} {{ p.next_due_on }}</span>{% endif %}
+    <form method="post" action="{{ base }}/things/{{ item.id }}/plans/{{ p.id }}/remove"><button class="x" type="submit" aria-label="Stop tracking {{ p.name }}"><svg class="ic" aria-hidden="true" style="width:18px;height:18px"><use href="#i-x"/></svg></button></form>
+  </div>
+  {% else %}<div class="muted">No recurring upkeep yet.</div>{% endfor %}
+  <details style="margin-top:12px">
+    <summary>Add recurring upkeep</summary>
+    <form class="stack" method="post" action="{{ base }}/things/{{ item.id }}/plans" style="margin-top:12px">
+      <label class="field">Task <input name="name" required placeholder="e.g. Replace furnace filter"></label>
+      <div class="inline">
+        <label class="field">Every <input name="every" type="number" min="1" inputmode="numeric" placeholder="3"></label>
+        <label class="field">&nbsp;<select name="unit"><option>days</option><option>weeks</option><option selected>months</option><option>years</option></select></label>
+        {% if item.kind == "vehicle" %}<label class="field">or miles <input name="miles" inputmode="numeric" placeholder="5,000"></label>{% endif %}
+      </div>
+      <label class="field">Last done (optional) <input name="last_done_on" type="date"></label>
+      <button class="btn small" type="submit">Add</button>
+    </form>
+  </details>
+</div>
+
+<h2 class="sec">Work done</h2>
+<div class="card">
+  {% for e in log %}
+  <div class="row"><div class="grow"><div class="name">{{ e.title }}</div>
+    <div class="muted">{{ e.performed_on }}{% if e.odometer %} · {{ "{:,}".format(e.odometer) }} mi{% endif %}{% if e.notes %} · {{ e.notes }}{% endif %}</div></div>
+    {% if e.cost_cents %}<span class="mono">{{ fmt(e.cost_cents) }}</span>{% endif %}</div>
+  {% else %}<div class="muted">Nothing logged yet.</div>{% endfor %}
+  <details style="margin-top:12px">
+    <summary>Log work</summary>
+    <form class="stack" method="post" action="{{ base }}/things/{{ item.id }}/log" style="margin-top:12px">
+      <label class="field">What was done <input name="title" required placeholder="e.g. Oil change"></label>
+      {% if plans %}<label class="field">Counts as <select name="plan_id"><option value="">Not a recurring task</option>{% for p in plans %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>{% endif %}
+      <div class="inline">
+        <label class="field">Date <input name="performed_on" type="date" value="{{ today }}"></label>
+        <label class="field">Cost <input name="cost" inputmode="decimal" placeholder="$0.00"></label>
+        {% if item.kind == "vehicle" %}<label class="field">Odometer <input name="odometer" inputmode="numeric"></label>{% endif %}
+      </div>
+      <label class="field">Notes <input name="notes"></label>
+      <button class="btn small" type="submit">Log it</button>
+    </form>
+  </details>
+</div>
+
+<form method="post" action="{{ base }}/things/{{ item.id }}/delete" class="danger-zone" data-confirm="Delete {{ item.name }}? Its documents stay in the vault.">
+  <button class="btn ghost small" type="submit">Delete this thing</button>
+</form>
+{% endblock %}

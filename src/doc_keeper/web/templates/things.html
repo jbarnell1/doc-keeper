@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Things · Doc Keeper{% endblock %}
+{% block body %}
+<div class="title-row">
+  <h1 class="page">Things</h1>
+  <a class="btn small" href="{{ base }}/things/new?kind={{ kind }}">Add</a>
+</div>
+
+{% include "partials/things_tabs.html" %}
+
+<form class="searchbar" method="get" action="{{ base }}/things">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Filter by name, brand, model, serial" aria-label="Filter things">
+</form>
+
+<div class="card list">
+{% for t in things %}
+  <a class="doc-row" href="{{ base }}/things/{{ t.id }}">
+    <div class="thing-icon kind-{{ t.kind }}" aria-hidden="true">{{ t.name[:1] | upper }}</div>
+    <div class="grow">
+      <div class="name">{{ t.name }}{% if t.quantity and t.quantity > 1 %} ×{{ t.quantity }}{% endif %}</div>
+      <div class="muted">{{ [t.subtitle, paths.get(t.location_id)] | select | join(" · ") }}</div>
+      {% if t.warranty_state == "active" %}<div class="ok-line">Under warranty until {{ t.warranty_expires }}</div>
+      {% elif t.warranty_state == "lifetime" %}<div class="ok-line">Lifetime warranty</div>{% endif %}
+    </div>
+    {% if t.value_cents or t.purchase_price_cents %}<span class="mono muted">{{ fmt(t.value_cents or t.purchase_price_cents) }}</span>{% endif %}
+  </a>
+{% else %}
+  <div class="empty">
+    {% if q %}Nothing matches “{{ q }}”.{% else %}Nothing here yet. Add one, or open a receipt and tap <b>Make this a thing</b>.{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% if things %}<p class="muted" style="text-align:center;margin-top:16px"><a href="{{ base }}/things/report">Value report for insurance</a></p>{% endif %}
+{% endblock %}

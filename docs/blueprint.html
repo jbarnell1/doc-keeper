@@ -1,0 +1,214 @@
+<title>Doc Keeper Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Public+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column like an archive finding aid; label strips mark each record group. */
+:root{
+  --paper:#f5f6f8; --sheet:#ffffff; --ink:#18202b; --faint:#5a6576; --rule:#d9dee6;
+  --manila:#9a6510; --manila-wash:#fbf1dc; --keeper:#0e6b63; --keeper-wash:#e2f3f0; --alert:#a3341f;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0f141b; --sheet:#151c25; --ink:#e7ecf3; --faint:#97a3b4; --rule:#28323f;
+  --manila:#e2b45a; --manila-wash:#2a2214; --keeper:#5fd4c3; --keeper-wash:#11282a; --alert:#ff8a73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f141b; --sheet:#151c25; --ink:#e7ecf3; --faint:#97a3b4; --rule:#28323f;
+  --manila:#e2b45a; --manila-wash:#2a2214; --keeper:#5fd4c3; --keeper-wash:#11282a; --alert:#ff8a73; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--body);margin:0}
+.wrap{max-width:860px;margin:0 auto;padding-inline:20px;padding-block:40px 72px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800;font-stretch:80%;letter-spacing:-.01em;line-height:1.05}
+h2{font-size:1.45rem;font-weight:700;font-stretch:85%;margin-bottom:12px}
+h3{font-size:1.05rem;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:66ch}
+.lede{font-size:1.1rem;color:var(--faint);max-width:60ch;margin-top:14px}
+.label{display:inline-block;font:500 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;
+  color:var(--manila);background:var(--manila-wash);border:1px solid var(--manila);padding:5px 8px;border-radius:3px;margin-bottom:12px}
+.label.k{color:var(--keeper);background:var(--keeper-wash);border-color:var(--keeper)}
+section{padding-block:34px;border-top:1px solid var(--rule)}
+header{padding-bottom:30px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font:400 .8rem var(--mono);color:var(--faint)}
+.meta b{color:var(--ink);font-weight:500}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pane{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px;min-width:0}
+.pane.vault{border-top:4px solid var(--manila)}
+.pane.keeper{border-top:4px solid var(--keeper)}
+.pane ul{margin:8px 0 0;padding-left:18px}
+.pane li{margin:3px 0}
+.who{font:500 .78rem var(--mono);color:var(--faint);margin-bottom:8px}
+ol.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:12px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}
+ol.steps li::before{content:counter(s);font:800 1.3rem/1 var(--display);font-stretch:75%;color:var(--keeper);
+  border:1px solid var(--rule);background:var(--sheet);border-radius:4px;height:40px;display:grid;place-items:center}
+ol.steps b{display:block}
+ol.steps span{color:var(--faint)}
+.tbl{overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:500 .72rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+tr:last-child td{border-bottom:0}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.copies{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.copy{background:var(--sheet);border:1px dashed var(--rule);border-radius:6px;padding:12px;min-width:0}
+.copy .n{font:800 1.6rem/1 var(--display);font-stretch:75%;color:var(--manila)}
+.copy p{font-size:.86rem;color:var(--faint);margin:6px 0 0}
+.pill{display:inline-block;font:500 .7rem var(--mono);padding:3px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--faint);white-space:nowrap}
+.pill.now{color:var(--keeper);border-color:var(--keeper)}
+.pill.done{color:var(--keeper);background:var(--keeper-wash);border-color:var(--keeper)}
+.pill.wait{color:var(--manila);background:var(--manila-wash);border-color:var(--manila)}
+.todo{display:grid;gap:10px}
+.todo div{background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--alert);border-radius:6px;padding:12px 14px}
+.todo b{display:block}
+.todo span{color:var(--faint);font-size:.92rem}
+pre.mermaid{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:14px;overflow-x:auto;margin:0}
+.foot{color:var(--faint);font-size:.85rem}
+@media (max-width:640px){.split{grid-template-columns:1fr}.copies{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:no-preference){header{animation:in .5s ease-out both}}
+@keyframes in{from{transform:translateY(6px)}to{transform:none}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="label">Finding aid · Doc Keeper</span>
+  <h1>Doc Keeper Blueprint</h1>
+  <p class="lede">A private archive for every important paper in the house, plus a record of the things you own. Snap it on your phone, and it gets read, filed, linked and backed up on your own machine.</p>
+  <div class="meta"><span>Drafted <b>2026-10-04</b></span><span>Status <b>built, 3 PRs to merge</b></span><span>Host <b>gpu-desktop</b></span><span>Phone app <b>/docs/</b></span><span>GPU <b>RTX 4070 Super, 12 GB</b></span></div>
+</header>
+
+<section>
+  <span class="label k">What you can do with it</span>
+  <h2>From your phone, anywhere on the tailnet</h2>
+  <div class="tbl"><table>
+    <tr><th>You</th><th>Doc Keeper</th></tr>
+    <tr><td>Snap a receipt, ID, manual or bill, one page or many</td><td>Queues it on the phone even with no signal, uploads when it can, keeps the photo exactly as taken</td></tr>
+    <tr><td>Share a PDF or screenshot from Gmail, Drive or Gallery</td><td>Shows up in Android's Share menu once the app is installed</td></tr>
+    <tr><td>Browse and search</td><td>Finds by words, meaning, serial numbers and dates. "dishwasher" returns both the receipt and the dishwasher</td></tr>
+    <tr><td>Ask a question</td><td>A local assistant on your GPU answers ("when does the car warranty end?") and links the documents it used</td></tr>
+    <tr><td>Track what you own</td><td>Things, vehicles and the house, with receipts, manuals, warranties, maintenance history, policies and subscriptions attached</td></tr>
+    <tr><td>Stay ahead of deadlines</td><td>Passport, license, warranty, registration and renewal dates on the home screen and in a weekly email</td></tr>
+    <tr><td>File an insurance claim</td><td>An itemized value report with receipts, exportable as a spreadsheet</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <span class="label">Two halves</span>
+  <h2>A proven vault, and the parts built for you</h2>
+  <p>The vault is Paperless-ngx, an open-source archive with 46,000 GitHub stars and about 98% of its code covered by tests. It handles the part where a bug could lose a document. Keeper is new code for everything specific to this house.</p>
+  <div class="split">
+    <div class="pane vault"><div class="who">VAULT · Paperless-ngx 3.2.1</div><h3>Keeps the documents safe</h3>
+      <ul><li>Stores every original untouched, with checksums</li><li>Reads text (OCR) and makes a searchable PDF copy</li><li>Full desktop UI for bulk filing and tagging</li><li>Nightly export of everything as plain files</li></ul></div>
+    <div class="pane keeper"><div class="who">KEEPER · this repo</div><h3>Understands and connects them</h3>
+      <ul><li>The phone app, offline queue and share target</li><li>Reads photos with a vision model on your GPU</li><li>Decodes license barcodes and passport codes</li><li>Things, people, maintenance, subscriptions</li><li>Reminders, search, the assistant, backups</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <span class="label k">Life of a document</span>
+  <h2>What happens after you tap the shutter</h2>
+  <ol class="steps">
+    <li><div><b>Held on the phone first</b><span>Photos go into the phone's app storage before anything is sent, so a dropped connection loses nothing.</span></div></li>
+    <li><div><b>Received and fingerprinted</b><span>Keeper stores the upload and records a SHA-256 fingerprint of every file.</span></div></li>
+    <li><div><b>Filed in the vault</b><span>Several pages become one PDF without re-compressing the photos. Keeper checks the vault stored exactly the same bytes.</span></div></li>
+    <li><div><b>Read on your GPU</b><span>The vision model reads the page. ID barcodes and passport codes are decoded exactly. Every value is checked against the text actually on the page.</span></div></li>
+    <li><div><b>Filed and linked</b><span>Title, type, people, dates and amounts are written back. Keeper suggests which thing a receipt or manual belongs to.</span></div></li>
+    <li><div><b>Made findable</b><span>Indexed for word search, serial-number search and meaning search, so the assistant can find it.</span></div></li>
+  </ol>
+  <p class="foot" style="margin-top:14px">Anything the model is unsure about lands in a short review list instead of being filed silently.</p>
+</section>
+
+<section>
+  <span class="label">System map</span>
+  <h2>How the pieces talk</h2>
+<pre class="mermaid">
+flowchart LR
+  P[Phone PWA /docs] -->|tailnet| K[Keeper web]
+  D[Desktop browser] -->|tailnet :10020| V[(Paperless vault)]
+  K --> W[Keeper worker]
+  W -->|REST API| V
+  W -->|vision + embeddings| O[Ollama on 4070 Super]
+  K -->|chat| A[Agent loop]
+  A --> M[Keeper MCP tools]
+  A --> O
+  M --> DB[(keeper.db search + inventory)]
+  W --> DB
+  W -->|nightly| B[restic backups: local + B2]
+</pre>
+</section>
+
+<section>
+  <span class="label">Recovery</span>
+  <h2>Four copies of every original</h2>
+  <p>"Recover any document at any time" means a document survives a bad update, a broken WSL install, a deleted file, or a dead disk.</p>
+  <div class="copies">
+    <div class="copy"><div class="n">1</div><p>In the vault, checked for corruption weekly</p></div>
+    <div class="copy"><div class="n">2</div><p>Plain files with readable names in <span class="mono">C:\doc_keeper_data</span>, refreshed nightly</p></div>
+    <div class="copy"><div class="n">3</div><p>Local versioned backup: 14 nightly, 8 weekly, 24 monthly, 10 yearly</p></div>
+    <div class="copy"><div class="n">4</div><p>Backblaze B2, encrypted before it leaves the box (once you add the key)</p></div>
+  </div>
+  <p class="foot" style="margin-top:12px">Proven on the first run: <span class="mono">dk backup verify</span> restored the latest snapshot and every original matched its SHA-256 fingerprint. It re-checks 5% of the stored data every month and emails you if a night fails.</p>
+</section>
+
+<section>
+  <span class="label k">Local AI</span>
+  <h2>Nothing is sent to a cloud model</h2>
+  <div class="tbl"><table>
+    <tr><th>Job</th><th>Model</th><th>Size</th></tr>
+    <tr><td>Read photos and fill in fields</td><td><code>qwen3.5:9b</code></td><td class="mono">6.6 GB</td></tr>
+    <tr><td>Answer questions with tools</td><td><code>qwen3.5:9b</code> (switchable to Listener's <code>qwen3:8b</code>)</td><td class="mono">same</td></tr>
+    <tr><td>Meaning search</td><td><code>qwen3-embedding:0.6b</code></td><td class="mono">0.6 GB</td></tr>
+  </table></div>
+  <p class="foot" style="margin-top:10px">Tested on the real model: receipts, a warranty, a passport code and an insurance card read correctly; the assistant passed 5 of 5 questions, including ignoring an instruction planted inside a letter. GPU work waits politely when you are gaming or Listener is busy.</p>
+</section>
+
+<section>
+  <span class="label k">Build plan</span>
+  <h2>Nine pull requests</h2>
+  <div class="tbl"><table>
+    <tr><th>PR</th><th>Delivers</th><th>Status</th></tr>
+    <tr><td>#1 Foundation</td><td>Project skeleton, database, job queue, docs, tests, CI</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#2 Vault</td><td>Paperless running, configured, and a tested client for it</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#3 Phone app</td><td>Installable app at /docs, camera and share capture, offline queue, upload</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#4 Reading</td><td>Vision extraction, barcodes, passport codes, review queue</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#5 Search and browse</td><td>Hybrid search, document pages and previews</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#6 Things</td><td>Things, vehicles, house, people, places, maintenance log</td><td><span class="pill done">merged</span></td></tr>
+    <tr><td>#7 Plans</td><td>Policies and subscriptions, suggestions, coming up, value report</td><td><span class="pill wait">ready to merge</span></td></tr>
+    <tr><td>#8 Assistant</td><td>Local MCP tools and the chat panel</td><td><span class="pill wait">ready to merge</span></td></tr>
+    <tr><td>#9 Durability</td><td>Backups, restore check, integrity checks, weekly email, runbook</td><td><span class="pill wait">ready to merge</span></td></tr>
+  </table></div>
+  <p class="foot" style="margin-top:10px">All nine are running live on gpu-desktop now. #7 to #9 pass CI and are stacked: merge them in order.</p>
+</section>
+
+<section>
+  <span class="label" style="color:var(--alert);border-color:var(--alert);background:transparent">Needs you</span>
+  <h2>What only you can do</h2>
+  <div class="todo">
+    <div><b>Merge #7, #8 and #9, in that order</b><span>Each passes CI. GitHub moves the next one onto main as the one before it merges.</span></div>
+    <div><b>Put /docs on the tailnet</b><span>Admin PowerShell: <span class="mono">C:\doc_keeper\deploy\owner\tailscale-serve.ps1</span>. Then open <span class="mono">https://gpu-desktop.example.ts.net/docs/</span> on the Pixel and Install.</span></div>
+    <div><b>Save the backup password</b><span>It is in <span class="mono">~/.config/doc-keeper/restic-password</span> inside WSL. Copy it into your password manager. Without it no backup can be opened.</span></div>
+    <div><b>Connect Backblaze</b><span>Create private bucket <span class="mono">my-doc-keeper</span> and a key limited to it, then run <span class="mono">deploy/owner/setup-b2.sh</span> in WSL. Backups are local only until then.</span></div>
+    <div><b>Move Ubuntu to its own Docker engine</b><span>Untick Ubuntu in Docker Desktop's WSL integration, then <span class="mono">sudo bash deploy/owner/install-docker-engine.sh</span>. Until then the vault needs a login after a reboot.</span></div>
+    <div><b>Check BitLocker</b><span>Run <span class="mono">manage-bde -status C:</span> in an admin terminal. Originals are only encrypted at rest if this is on.</span></div>
+    <div><b>Clear my test documents</b><span>Vault documents 2 to 4 are my test captures, and 1 is in the vault's trash. Delete them and empty the trash when you like.</span></div>
+  </div>
+  <p class="foot" style="margin-top:10px">Optional: <span class="mono">deploy/owner/install-watchdog.ps1</span> restarts Keeper within 5 minutes if it ever stops.</p>
+</section>
+
+<section>
+  <span class="label">Built on</span>
+  <h2>Open source we use or learn from</h2>
+  <div class="tbl"><table>
+    <tr><th>Project</th><th>How</th></tr>
+    <tr><td>Paperless-ngx</td><td>Runs as the vault; its duplicate checks, date rules and integrity checker shape Keeper's logic</td></tr>
+    <tr><td>sqlite-vec, SQLite FTS5</td><td>Search index in one file</td></tr>
+    <tr><td>zxing-cpp</td><td>Driver's license barcode decoding</td></tr>
+    <tr><td>Ollama, MCP Python SDK</td><td>Local models and the assistant's tool server</td></tr>
+    <tr><td>Homebox</td><td>Field list for things and the insurance export format</td></tr>
+    <tr><td>paperless-gpt, qmd</td><td>Prompt patterns for reading documents; hybrid search technique</td></tr>
+    <tr><td>restic</td><td>Encrypted, versioned backups</td></tr>
+  </table></div>
+</section>
+</div>

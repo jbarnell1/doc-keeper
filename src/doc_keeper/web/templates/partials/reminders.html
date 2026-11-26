@@ -1,0 +1,16 @@
+{% for r in upcoming %}
+<div class="row reminder">
+  <a class="grow plain" href="{{ base }}{{ r.link }}">
+    <div class="name">{{ r.title }}</div>
+    <div class="muted">{{ r.detail }} {{ r.due_on }}</div>
+  </a>
+  <span class="chip {{ r.tone }}">{{ r.when }}</span>
+  <details class="more-menu"><summary aria-label="Options for {{ r.title }}">&hellip;</summary>
+    <div class="menu">
+      <form method="post" action="{{ base }}/reminders/{{ r.source }}/{{ r.source_id }}/{{ r.due_on }}/snooze"><input type="hidden" name="days" value="7"><input type="hidden" name="next" value="{{ next_url or '/reminders' }}"><button type="submit">Remind me in a week</button></form>
+      <form method="post" action="{{ base }}/reminders/{{ r.source }}/{{ r.source_id }}/{{ r.due_on }}/snooze"><input type="hidden" name="days" value="30"><input type="hidden" name="next" value="{{ next_url or '/reminders' }}"><button type="submit">Remind me in a month</button></form>
+      <form method="post" action="{{ base }}/reminders/{{ r.source }}/{{ r.source_id }}/{{ r.due_on }}/done"><input type="hidden" name="next" value="{{ next_url or '/reminders' }}"><button type="submit">Done, hide it</button></form>
+    </div>
+  </details>
+</div>
+{% else %}<div class="empty">Nothing coming up. Expiry dates appear here as documents are read.</div>{% endfor %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Plans · Doc Keeper{% endblock %}
+{% block body %}
+<div class="title-row">
+  <h1 class="page">Things</h1>
+  <a class="btn small" href="{{ base }}/plans/new">Add plan</a>
+</div>
+{% include "partials/things_tabs.html" %}
+<p class="sub">Insurance, subscriptions, memberships and bills.{% if yearly %} About <b>{{ fmt(yearly) }}</b> a year.{% endif %}</p>
+<div class="card list">
+{% for p in plans %}
+  <a class="doc-row" href="{{ base }}/plans/{{ p.id }}">
+    <div class="thing-icon kind-plan" aria-hidden="true">{{ p.name[:1] | upper }}</div>
+    <div class="grow">
+      <div class="name">{{ p.name }}</div>
+      <div class="muted">{{ [kinds.get(p.kind), p.provider] | select | join(" · ") }}</div>
+      {% if p.renews_on %}<div class="exp">Renews {{ p.renews_on }}</div>{% endif %}
+    </div>
+    {% if p.cost_cents %}<span class="mono muted">{{ fmt(p.cost_cents) }}{% if p.period and p.period != "one_time" %}/{{ {"weekly": "wk", "monthly": "mo", "quarterly": "qtr", "semiannual": "6mo", "yearly": "yr"}[p.period] }}{% endif %}</span>{% endif %}
+  </a>
+{% else %}
+  <div class="empty">No plans yet. Add your car or home insurance, streaming services, memberships.</div>
+{% endfor %}
+</div>
+{% endblock %}

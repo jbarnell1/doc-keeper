@@ -1,0 +1,27 @@
+{% macro doc_row(id, title, doc_type, correspondent, created, expires, snippet=None) %}
+<a class="doc-row" href="{{ base }}/d/{{ id }}">
+  <img class="mini-thumb" src="{{ base }}/d/{{ id }}/thumb" alt="" loading="lazy">
+  <div class="grow">
+    <div class="name">{{ title or "Untitled document" }}</div>
+    <div class="muted">{{ type_label(doc_type) }}{% if correspondent %} · {{ correspondent }}{% endif %}{% if created %} · {{ created }}{% endif %}</div>
+    {% if expires %}<div class="exp">Expires {{ expires }}</div>{% endif %}
+    {% if snippet %}<div class="snip">{% for text, hit in snippet %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</div>{% endif %}
+  </div>
+</a>
+{% endmacro %}
+
+{% if mode == "search" %}
+  <div class="card list">
+  {% for h in hits %}{{ doc_row(h.paperless_id, h.title, h.doc_type, h.correspondent, h.created_date, h.expires_on, h.snippet) }}
+  {% else %}<div class="empty">Nothing matches “{{ q }}”. Try fewer words or a number from the document.</div>{% endfor %}
+  </div>
+{% else %}
+  {% if offset is not defined or not offset %}<div class="card list">{% endif %}
+  {% for r in rows %}{{ doc_row(r["paperless_id"], r["title"], r["doc_type"], r["correspondent"], r["created_date"], r["expires_on"]) }}
+  {% else %}<div class="empty">{% if expiring %}Nothing expires in the next 90 days.{% else %}No documents here yet.{% endif %}</div>{% endfor %}
+  {% if more %}
+  <button class="btn ghost more" hx-get="{{ base }}/partials/documents?offset={{ next_offset }}{% if group %}&group={{ group | urlencode }}{% endif %}{% if expiring %}&expiring=true{% endif %}"
+          hx-swap="outerHTML" hx-target="this">Show more</button>
+  {% endif %}
+  {% if offset is not defined or not offset %}</div>{% endif %}
+{% endif %}

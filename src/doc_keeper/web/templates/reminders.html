@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Coming up · Doc Keeper{% endblock %}
+{% block body %}
+<h1 class="page">Coming up</h1>
+<p class="sub">Expiries, warranty ends, renewals and upkeep in the next {{ days }} days, plus anything recently missed.</p>
+<div class="card">{% include "partials/reminders.html" %}</div>
+{% endblock %}

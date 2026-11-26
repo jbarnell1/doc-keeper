@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ conversation.title }} · Ask · Doc Keeper{% endblock %}
+{% block body %}
+<a class="ask-back" href="{{ base }}/ask"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>Conversations</a>
+<div class="title-row">
+  <h1 class="page">{{ conversation.title }}</h1>
+  <form method="post" action="{{ base }}/ask/c/{{ conversation.id }}/delete">
+    <button class="icon-btn" type="submit" aria-label="Delete conversation" data-confirm="Delete this conversation?"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
+  </form>
+</div>
+{% include "partials/ask_banner.html" %}
+
+<div class="ask-log" id="ask-log" aria-live="polite">
+{% for t in turns %}
+  <div class="cm user">{{ t.question }}</div>
+  {% if t.tools %}<div class="ask-tools">{% for label in t.tools %}<span class="chip muted">{{ label }}</span>{% endfor %}</div>{% endif %}
+  {% if t.answer %}<div class="cm bot" data-rich>{{ t.answer }}</div>{% endif %}
+  {% for a in t.actions %}{% include "partials/ask_action.html" %}{% endfor %}
+  {% for line in t.results %}<div class="cm bot result">{{ line }}</div>{% endfor %}
+  {% if t.sources %}<div class="sources">{% for s in t.sources %}<a class="source" href="{{ base }}/d/{{ s.id }}">{{ s.title }}{% if s.pages %}, page {{ s.pages | join(", ") }}{% endif %}</a>{% endfor %}</div>{% endif %}
+  {% if t.model %}<div class="ask-meta">{{ t.model }}</div>{% endif %}
+{% endfor %}
+</div>
+
+{% include "partials/ask_compose.html" %}
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/ask.js?v={{ asset_v }}"></script>{% endblock %}

@@ -1,0 +1,5 @@
+{% from "partials/_picker.html" import pick_row %}
+{% for t in things %}
+{{ pick_row(base ~ "/things/" ~ t.id ~ "/documents", {"paperless_id": paperless_id, "next": "/d/" ~ paperless_id},
+            t.name, t.subtitle, roles, default_role) }}
+{% else %}<div class="muted" style="padding:10px 0">No matching things. Use Make this a thing.</div>{% endfor %}

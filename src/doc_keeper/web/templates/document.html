@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.row.title or "Document" }} · Doc Keeper{% endblock %}
+{% block body %}
+{% set r = doc.row %}
+<div class="doc-head">
+  <img class="doc-thumb" src="{{ base }}/d/{{ r.paperless_id }}/thumb" alt="Preview of {{ r.title }}" loading="lazy">
+  <div class="grow">
+    <span class="chip muted">{{ doc.type_label }}</span>
+    <h1 class="page">{{ r.title or "Untitled document" }}</h1>
+    <div class="muted">{% if r.correspondent %}{{ r.correspondent }} · {% endif %}{% if r.created_date %}{{ r.created_date }}{% endif %}</div>
+    {% if doc.amount %}<div class="amount">{{ doc.amount }}</div>{% endif %}
+  </div>
+  <a class="btn small ghost" href="{{ base }}/d/{{ r.paperless_id }}/edit">Edit</a>
+</div>
+{% if saved %}<div class="ok-line" role="status">Saved in Keeper and the vault.</div>{% endif %}
+
+{% if r.status == "needs_review" %}
+<div class="card notice">
+  <b>Needs a look</b>
+  <p class="muted">{{ (r.review_reason or "Keeper was not sure about this reading").rstrip(".") }}. Check the details below against the document, then tap Looks right or Edit.</p>
+  <div class="actions">
+    <form method="post" action="{{ base }}/d/{{ r.paperless_id }}/reviewed"><button class="btn small" type="submit">Looks right</button></form>
+    <a class="btn small ghost" href="{{ base }}/d/{{ r.paperless_id }}/edit">Edit</a>
+  </div>
+</div>
+{% elif r.status in ("new", "enriching") %}
+<div class="card notice"><span class="chip info"><span class="dot"></span>Reading</span> <span class="muted">Keeper is reading this document. Refresh in a minute.</span></div>
+{% endif %}
+
+{% if r.summary %}<p class="summary">{{ r.summary }}</p>{% endif %}
+
+<h2 class="sec">Details</h2>
+<div class="card">
+  <dl class="kv">
+    {% if r.expires_on %}<dt>Expires</dt><dd><b>{{ r.expires_on }}</b></dd>{% endif %}
+    {% if r.issued_on %}<dt>Issued</dt><dd>{{ r.issued_on }}</dd>{% endif %}
+    {% for f in doc.facts if f.label not in ("Expires", "Issued") %}
+    <dt>{{ f.label }}</dt>
+    <dd><span class="mono">{{ f.value }}</span> <span class="src">{{ f.source }}{% if f.verified %} · checked{% endif %}</span></dd>
+    {% endfor %}
+    {% if not doc.facts and not r.expires_on and not r.issued_on %}<dt>Nothing yet</dt><dd class="muted">No dates or numbers found.</dd>{% endif %}
+  </dl>
+</div>
+
+{% set w = doc.reading.warranty if doc.reading else None %}
+{% if w and (w.term_months or w.until or w.details) %}
+<h2 class="sec">Warranty</h2>
+<div class="card"><dl class="kv">
+  {% if w.term_months %}<dt>Term</dt><dd>{{ w.term_months }} months</dd>{% endif %}
+  {% if w.until %}<dt>Until</dt><dd><b>{{ w.until }}</b></dd>{% endif %}
+  {% if w.details %}<dt>Details</dt><dd>{{ w.details }}</dd>{% endif %}
+</dl></div>
+{% endif %}
+
+{% if doc.reading and doc.reading.products %}
+<h2 class="sec">Items</h2>
+<div class="card">
+  {% for p in doc.reading.products %}
+  <div class="row"><div class="grow"><div class="name">{{ p.name }}</div>
+    <div class="muted">{{ [p.brand, p.model, ("SN " ~ p.serial) if p.serial else None] | select | join(" · ") }}</div></div>
+    {% if p.price %}<span class="mono">{{ "%.2f" | format(p.price) }}</span>{% endif %}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if suggestions %}
+<h2 class="sec">Keeper suggests</h2>
+<div class="card">{% include "partials/suggestions.html" %}</div>
+{% endif %}
+
+<h2 class="sec">About</h2>
+<div class="card stack">
+  <div class="chip-row">
+    {% for p in doc_people %}
+    <form method="post" action="{{ base }}/d/{{ r.paperless_id }}/people/{{ p.id }}/remove" class="person-chip">
+      <span>{{ p.name }}</span><button type="submit" aria-label="Remove {{ p.name }}">&times;</button>
+    </form>
+    {% endfor %}
+    {% set unlinked = household | rejectattr("id", "in", doc_people | map(attribute="id") | list) | list %}
+    {% if unlinked %}
+    <form method="post" action="{{ base }}/d/{{ r.paperless_id }}/people" class="inline">
+      <select name="person_id" aria-label="Add a person"><option value="">+ Person</option>{% for p in unlinked %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      <button class="btn small ghost" type="submit">Add</button>
+    </form>
+    {% elif not doc_people %}<span class="muted">Add household members in Settings to file documents by person.</span>{% endif %}
+  </div>
+  {% for p in plans %}
+  <a class="row link-row" href="{{ base }}/plans/{{ p.id }}"><div class="grow"><div class="name">{{ p.name }}</div><div class="muted">Plan</div></div><span class="chevron">&rsaquo;</span></a>
+  {% endfor %}
+  {% for t in things %}
+  <a class="row link-row" href="{{ base }}/things/{{ t.id }}"><div class="grow"><div class="name">{{ t.name }}</div><div class="muted">{{ roles.get(t.role, t.role) }}</div></div><span class="chevron">&rsaquo;</span></a>
+  {% endfor %}
+  {# Stacked, not side by side: the search panel opens right under its own button at full width. #}
+  <div class="link-actions">
+    <a class="btn small" href="{{ base }}/d/{{ r.paperless_id }}/new-thing">Make this a thing</a>
+    <details class="picker">
+      <summary class="btn small ghost">Link to a thing</summary>
+      <input type="search" placeholder="Find a thing" aria-label="Find a thing" hx-get="{{ base }}/d/{{ r.paperless_id }}/thing-picker" hx-trigger="input changed delay:300ms, load" hx-target="next .picker-results" name="q" style="margin-top:10px">
+      <div class="picker-results"></div>
+    </details>
+  </div>
+</div>
+
+<div class="actions" style="margin-top:18px">
+  <a class="btn ghost" href="{{ base }}/d/{{ r.paperless_id }}/original">Download original</a>
+  <a class="btn ghost" href="{{ vault_link }}">Open in vault</a>
+  <form method="post" action="{{ base }}/d/{{ r.paperless_id }}/reread" style="flex:1 1 140px;display:flex"><button class="btn ghost" type="submit" style="flex:1">Read again</button></form>
+</div>
+{% endblock %}

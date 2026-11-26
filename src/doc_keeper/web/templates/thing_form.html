@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if item_id else "Add" }} · Doc Keeper{% endblock %}
+{% block body %}
+{% set k = item.kind or "thing" %}
+{% set a = item.attrs or {} %}
+<h1 class="page">{{ "Edit" if item_id else "Add a" }} {{ kinds[k] | lower if not item_id else item.name }}</h1>
+{% if error %}<div class="card notice"><b>Not saved</b><p class="err">{{ error }}</p></div>{% endif %}
+
+<form class="stack" method="post" action="{{ base }}/things/{{ item_id ~ '/edit' if item_id else 'new' }}">
+  <input type="hidden" name="kind" value="{{ k }}">
+  {% if link_document %}<input type="hidden" name="link_document" value="{{ link_document }}"><input type="hidden" name="link_role" value="{{ link_role }}">{% endif %}
+  <div class="card stack">
+    <label class="field">Name <input name="name" required value="{{ item.name or '' }}" placeholder="{{ {'thing': 'e.g. Dishwasher', 'vehicle': 'e.g. 2019 Honda CR-V', 'property': 'e.g. House on Elm St'}[k] }}"></label>
+    {% if k == "vehicle" %}
+    <div class="inline">
+      <label class="field">Year <input name="attr_year" inputmode="numeric" value="{{ a.year or '' }}"></label>
+      <label class="field">Make <input name="attr_make" value="{{ a.make or '' }}"></label>
+      <label class="field">Model <input name="attr_model" value="{{ a.model or '' }}"></label>
+    </div>
+    <label class="field">VIN <input name="attr_vin" class="mono" value="{{ a.vin or '' }}" autocapitalize="characters"></label>
+    <div class="inline">
+      <label class="field">Plate <input name="attr_plate" value="{{ a.plate or '' }}" autocapitalize="characters"></label>
+      <label class="field">State <input name="attr_plate_state" value="{{ a.plate_state or '' }}" maxlength="2" autocapitalize="characters"></label>
+      <label class="field">Odometer <input name="attr_odometer" inputmode="numeric" value="{{ a.odometer or '' }}"></label>
+    </div>
+    {% elif k == "property" %}
+    <label class="field">Address <input name="attr_address" value="{{ a.address or '' }}"></label>
+    <div class="inline">
+      <label class="field">Parcel ID <input name="attr_parcel_id" value="{{ a.parcel_id or '' }}"></label>
+      <label class="field">Year built <input name="attr_year_built" inputmode="numeric" value="{{ a.year_built or '' }}"></label>
+      <label class="field">Sq ft <input name="attr_square_feet" inputmode="numeric" value="{{ a.square_feet or '' }}"></label>
+    </div>
+    {% else %}
+    <div class="inline">
+      <label class="field">Brand <input name="manufacturer" value="{{ item.manufacturer or '' }}"></label>
+      <label class="field">Model <input name="model_number" value="{{ item.model_number or '' }}"></label>
+    </div>
+    <div class="inline">
+      <label class="field">Serial number <input name="serial_number" value="{{ item.serial_number or '' }}"></label>
+      <label class="field">How many <input name="quantity" type="number" min="0" value="{{ item.quantity or 1 }}"></label>
+    </div>
+    <label class="field">Category <input name="category" value="{{ item.category or '' }}" placeholder="Appliance, Electronics, Tools..."></label>
+    {% endif %}
+    <div class="inline">
+      <label class="field">Where <select name="location_id"><option value="">Not set</option>{% for p in places %}<option value="{{ p.id }}"{% if (item.location_id | string) == (p.id | string) %} selected{% endif %}>{{ p.path }}</option>{% endfor %}</select></label>
+      <label class="field">Belongs to <select name="owner_person_id"><option value="">Household</option>{% for p in people %}<option value="{{ p.id }}"{% if (item.owner_person_id | string) == (p.id | string) %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+    </div>
+  </div>
+
+  <div class="card stack">
+    <div class="inline">
+      <label class="field">Bought on <input name="purchase_date" type="date" value="{{ item.purchase_date or '' }}"></label>
+      <label class="field">From <input name="purchase_from" value="{{ item.purchase_from or '' }}"></label>
+    </div>
+    <div class="inline">
+      <label class="field">Paid <input name="purchase_price_cents" inputmode="decimal" placeholder="$0.00" value="{{ item.purchase_price_cents or '' }}"></label>
+      <label class="field">Worth now <input name="value_cents" inputmode="decimal" placeholder="for insurance" value="{{ item.value_cents or '' }}"></label>
+    </div>
+    <div class="inline">
+      <label class="field">Warranty until <input name="warranty_expires" type="date" value="{{ item.warranty_expires or '' }}"></label>
+      <label class="check"><input type="checkbox" name="lifetime_warranty" value="1"{% if item.lifetime_warranty in (True, "1", "on") %} checked{% endif %}> Lifetime warranty</label>
+    </div>
+    <label class="field">Warranty details <input name="warranty_details" value="{{ item.warranty_details or '' }}" placeholder="e.g. 4-year Geek Squad plan"></label>
+    <label class="check"><input type="checkbox" name="insured" value="1"{% if item.insured in (True, "1", "on") %} checked{% endif %}> Covered by insurance</label>
+  </div>
+
+  {% if item_id %}
+  <details class="card">
+    <summary>No longer have it</summary>
+    <div class="stack" style="margin-top:12px">
+      <label class="field">Status <select name="status">{% for key, label in statuses.items() %}<option value="{{ key }}"{% if item.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="inline">
+        <label class="field">When <input name="sold_date" type="date" value="{{ item.sold_date or '' }}"></label>
+        <label class="field">To <input name="sold_to" value="{{ item.sold_to or '' }}"></label>
+        <label class="field">For <input name="sold_price_cents" inputmode="decimal" value="{{ item.sold_price_cents or '' }}"></label>
+      </div>
+    </div>
+  </details>
+  {% else %}<input type="hidden" name="status" value="active">{% endif %}
+
+  <label class="field">Notes <textarea name="notes">{{ item.notes or '' }}</textarea></label>
+  <div class="sticky-save"><button class="btn" type="submit" style="width:100%">Save</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,56 @@
+# Paperless-ngx vault for Doc Keeper (ADR-008). Run through deploy/paperless/pl.sh, which pins the
+# project name and loads the secrets file. Data lives in plain host folders (not Docker volumes)
+# so switching from Docker Desktop to Docker Engine in WSL is just a restart (ADR-009).
+name: doc-keeper-paperless
+
+services:
+  broker:
+    image: docker.io/valkey/valkey:9-alpine
+    restart: unless-stopped
+    volumes:
+      - ${DK_PAPERLESS_ROOT:?}/valkey:/data
+
+  webserver:
+    # Pinned. Upgrade procedure: docs/RUNBOOK.md (export first, read the release notes).
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.2.1
+    restart: unless-stopped
+    depends_on:
+      - broker
+      - gotenberg
+      - tika
+    ports:
+      # Loopback only. Tailscale serve publishes it to the tailnet on :10020 (ADR-011, ADR-017).
+      - "127.0.0.1:8020:8000"
+    volumes:
+      - ${DK_PAPERLESS_ROOT:?}/data:/usr/src/paperless/data
+      - ${DK_PAPERLESS_ROOT:?}/media:/usr/src/paperless/media
+      - ${DK_PAPERLESS_ROOT:?}/consume:/usr/src/paperless/consume
+      # Nightly export lands on NTFS so originals are browsable from Windows (ADR-009).
+      - ${DK_PAPERLESS_EXPORT:?}:/usr/src/paperless/export
+    env_file:
+      - paperless.env
+      - ${DK_PAPERLESS_SECRETS:?}
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: sqlite
+      # Word, Excel, PowerPoint, OpenDocument, RTF and email files (ADR-041): Tika reads their
+      # text, Gotenberg makes the PDF copy that Keeper reads and shows.
+      PAPERLESS_TIKA_ENABLED: 1
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+
+  # Converters: on the compose network only, no ports published. Versions are the ones
+  # Paperless 3.2.1's own compose file pins.
+  gotenberg:
+    image: docker.io/gotenberg/gotenberg:8.37
+    restart: unless-stopped
+    # Emails are rendered with Chromium: no JavaScript, and nothing fetched from the internet
+    # (tracking pixels, remote images), only local files.
+    command:
+      - "gotenberg"
+      - "--chromium-disable-javascript=true"
+      - "--chromium-allow-list=file:///tmp/.*"
+
+  tika:
+    image: docker.io/apache/tika:3.3.1.0
+    restart: unless-stopped

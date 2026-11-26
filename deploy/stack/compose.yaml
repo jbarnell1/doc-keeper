@@ -1,0 +1,119 @@
+# Doc Keeper on lab (ADR-046, ADR-047): Keeper and the Paperless vault, one folder that moves with
+# /srv/stacks/_tools/move-stack.sh. Lives at /srv/stacks/docs; deploy.sh copies the repo into
+# ./src and this file next to it. Machine details: .env. Secrets: ./secrets (mode 700).
+#
+#   https://docs.example.ts.net/docs   Keeper (path-based, ADR-002)
+#   https://paperless.example.ts.net   Paperless (owner signs in by tailnet identity, ADR-011)
+#
+# Each app sits in its own Tailscale sidecar's network namespace and listens on loopback, so serve
+# is the only way in. Userspace networking: outbound traffic leaves through the host, which is
+# what gpu-desktop's GPU gateway allows (the apps-server alias in the tailnet policy).
+
+x-tailscale: &tailscale
+  image: tailscale/tailscale:v1.104.4
+  restart: unless-stopped
+  environment: &ts-env
+    TS_AUTHKEY: ${TS_AUTHKEY:-}
+    TS_EXTRA_ARGS: --advertise-tags=tag:app
+    TS_STATE_DIR: /var/lib/tailscale
+    TS_SERVE_CONFIG: /config/serve.json
+    TS_USERSPACE: "true"
+
+services:
+  keeper-ts:
+    <<: *tailscale
+    hostname: ${KEEPER_HOSTNAME:-docs}
+    volumes:
+      - ./tailscale/keeper:/var/lib/tailscale
+      - ./src/deploy/stack/keeper-serve.json:/config/serve.json:ro
+    networks:
+      default: {}
+      # Shared only with the chat stack: Open WebUI reaches the MCP server as doc-keeper:8766.
+      apps: {aliases: [doc-keeper]}
+
+  keeper:
+    build: {context: ./src, dockerfile: deploy/stack/Dockerfile}
+    image: doc-keeper:local
+    network_mode: service:keeper-ts
+    env_file: ./secrets/keeper.env
+    environment:
+      DK_STATE_DIR: /srv/stacks/docs/data/keeper
+      DK_RECOVERY_DIR: ${RECOVERY_DIR}
+      DK_PUBLIC_URL: https://${KEEPER_HOSTNAME:-docs}.${TAILNET}/docs
+      DK_PAPERLESS_URL: http://paperless-ts:8000
+      DK_PAPERLESS_PUBLIC_URL: https://${PAPERLESS_HOSTNAME:-paperless}.${TAILNET}
+      # pl.sh drives this stack's Paperless; the stack folder is mounted at its host path so
+      # docker compose resolves the same paths from inside the container.
+      DK_PAPERLESS_COMPOSE_DIR: /app/deploy/paperless
+      DK_PAPERLESS_COMPOSE: /srv/stacks/docs/compose.yaml
+      DK_OLLAMA_URL: ${GPU_GATEWAY_URL}
+      DK_GPU_STATUS_URL: ${GPU_GATEWAY_URL}/gpu
+      DK_MCP_HOST: 0.0.0.0
+      DK_RESTIC_BINARY: /usr/local/bin/restic
+      DK_RESTIC_PASSWORD_FILE: /srv/stacks/docs/secrets/restic-password
+      RCLONE_CONFIG: /srv/stacks/docs/secrets/rclone.conf
+      TZ: America/Chicago
+    volumes:
+      - /srv/stacks/docs:/srv/stacks/docs
+      - ${RECOVERY_DIR}:${RECOVERY_DIR}
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-m", "3", "http://127.0.0.1:8021/healthz"]
+      interval: 30s
+      start_period: 60s
+    depends_on: [keeper-ts, webserver]
+    restart: unless-stopped
+
+  paperless-ts:
+    <<: *tailscale
+    hostname: ${PAPERLESS_HOSTNAME:-paperless}
+    volumes:
+      - ./tailscale/paperless:/var/lib/tailscale
+      - ./src/deploy/stack/paperless-serve.json:/config/serve.json:ro
+
+  broker:
+    image: docker.io/valkey/valkey:9-alpine
+    restart: unless-stopped
+    volumes:
+      - ./data/paperless/valkey:/data
+
+  webserver:
+    # Pinned. Upgrade procedure: docs/RUNBOOK.md (export first, read the release notes).
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.2.1
+    network_mode: service:paperless-ts
+    restart: unless-stopped
+    depends_on: [paperless-ts, broker, gotenberg, tika]
+    volumes:
+      - ./data/paperless/data:/usr/src/paperless/data
+      - ./data/paperless/media:/usr/src/paperless/media
+      - ./data/paperless/consume:/usr/src/paperless/consume
+      - ${RECOVERY_DIR}/paperless-export:/usr/src/paperless/export
+    env_file:
+      - ./src/deploy/paperless/paperless.env
+      - ./secrets/paperless.secrets.env
+    environment:
+      PAPERLESS_URL: https://${PAPERLESS_HOSTNAME:-paperless}.${TAILNET}
+      # Keeper calls the API as paperless-ts:8000 with its token (ADR-011).
+      PAPERLESS_ALLOWED_HOSTS: ${PAPERLESS_HOSTNAME:-paperless}.${TAILNET},paperless-ts,localhost,127.0.0.1
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: sqlite
+      PAPERLESS_TIKA_ENABLED: 1
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+
+  gotenberg:
+    image: docker.io/gotenberg/gotenberg:8.37
+    restart: unless-stopped
+    command:
+      - "gotenberg"
+      - "--chromium-disable-javascript=true"
+      - "--chromium-allow-list=file:///tmp/.*"
+
+  tika:
+    image: docker.io/apache/tika:3.3.1.0
+    restart: unless-stopped
+
+networks:
+  apps:
+    name: apps
+    external: true
