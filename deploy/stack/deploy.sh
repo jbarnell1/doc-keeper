@@ -18,9 +18,16 @@ if [ -z "${DK_DEPLOY_HOST:-}" ]; then
   echo "deploy/stack/deploy.local.sh (gitignored)." >&2
   exit 1
 fi
-# Windows' OpenSSH holds the key lab trusts.
-SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe
-[ -x "$SSH" ] || SSH=/c/Windows/System32/OpenSSH/ssh.exe
+# The dev machine's Windows user holds the key the server trusts. Prefer Git for Windows' OpenSSH
+# (10.x): it negotiates the post-quantum hybrid key exchange (mlkem768x25519). Windows' own
+# OpenSSH 9.5 cannot, so it is only the fallback. DK_SSH overrides both.
+SSH=${DK_SSH:-}
+for candidate in "/c/Program Files/Git/usr/bin/ssh.exe" "/mnt/c/Program Files/Git/usr/bin/ssh.exe" \
+  /mnt/c/Windows/System32/OpenSSH/ssh.exe /c/Windows/System32/OpenSSH/ssh.exe; do
+  [ -n "$SSH" ] && break
+  [ -x "$candidate" ] && SSH=$candidate
+done
+[ -n "$SSH" ] || SSH=ssh
 remote() {
   "$SSH" -o BatchMode=yes "$DK_DEPLOY_HOST" \
     "sudo /srv/stacks/_tools/remote-run.sh $(printf '%s' "$1" | base64 -w0)" \
