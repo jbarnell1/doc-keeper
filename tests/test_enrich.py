@@ -16,6 +16,7 @@ from doc_keeper.documents import repo
 from doc_keeper.extract import PIPELINE_VERSION
 from doc_keeper.extract.enrich import handle_enrich
 from doc_keeper.jobs import queue
+from doc_keeper.jobs.runner import RetryLater
 from doc_keeper.llm.ollama import OllamaError
 from doc_keeper.paperless.sync import handle_reconcile, handle_sync
 from doc_keeper.services import Services
@@ -170,6 +171,38 @@ def test_unreadable_reply_retries_then_asks_the_owner(
         "SELECT parsed FROM extractions WHERE paperless_id=?", (doc.id,)
     ).fetchall()
     assert raw_rows and all(r[0] is None for r in raw_rows)  # failures are recorded for debugging
+
+
+def test_a_reply_that_loops_gives_up_instead_of_retrying_forever(
+    svc: Services, vault: FakePaperless, model: FakeOllama
+) -> None:
+    """Ollama stops a looping reply with a 500: the document's fault, not an outage."""
+    from doc_keeper.llm.ollama import OllamaUnavailable
+    from doc_keeper.paperless.sync import requeue_outdated
+
+    doc = vault.add_document("loops", media.jpeg(), mime="image/jpeg", has_archive=True)
+    handle_sync(svc, queue.Job(0, "sync", {}, 1, 1, None))
+    job = queue.claim(svc.conn, "t", ["enrich"])
+    model.fail_text = '{"error":"prediction aborted, token repeat limit reached"}'
+    model.fail_next = [500, 500]
+    with pytest.raises(OllamaError) as caught:
+        handle_enrich(svc, job)
+    assert not isinstance(caught.value, OllamaUnavailable)
+    final = queue.Job(job.id, "enrich", job.payload, attempts=4, max_attempts=4, dedupe_key=None)
+    handle_enrich(svc, final)
+    queue.complete(svc.conn, job.id)
+    assert repo.get(svc.conn, doc.id).status == "needs_review"
+    assert requeue_outdated(svc.conn) == 0  # the hourly sweep leaves it alone
+
+
+def test_a_server_error_still_waits_without_spending_an_attempt(
+    svc: Services, vault: FakePaperless, model: FakeOllama
+) -> None:
+    vault.add_document("photo", media.jpeg(), mime="image/jpeg", has_archive=True)
+    handle_sync(svc, queue.Job(0, "sync", {}, 1, 1, None))
+    model.fail_next = [500]
+    with pytest.raises(RetryLater):
+        handle_enrich(svc, queue.claim(svc.conn, "t", ["enrich"]))
 
 
 def test_born_digital_pdf_skips_transcription(

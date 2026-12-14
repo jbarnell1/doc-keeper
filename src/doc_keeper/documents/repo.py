@@ -141,6 +141,17 @@ def set_status(
     )
 
 
+def mark_unreadable(
+    conn: sqlite3.Connection, paperless_id: int, reason: str, enrich_version: int
+) -> None:
+    """This pipeline version gave up: ask the owner, and don't queue it again until the next one."""
+    conn.execute(
+        "UPDATE documents SET status = 'needs_review', review_reason = ?, enrich_version = ?"
+        " WHERE paperless_id = ?",
+        (reason, enrich_version, paperless_id),
+    )
+
+
 def save_enrichment(
     conn: sqlite3.Connection,
     paperless_id: int,

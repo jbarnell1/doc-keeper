@@ -254,11 +254,11 @@ def handle_enrich(svc: Services, job: Job) -> None:
             raise
         # Out of retries: hand it to the owner instead of failing silently.
         repo.ensure(svc.conn, paperless_id)
-        repo.set_status(
+        repo.mark_unreadable(
             svc.conn,
             paperless_id,
-            "needs_review",
             "Keeper could not read this document automatically",
+            PIPELINE_VERSION,
         )
         activity.add(
             svc.conn,

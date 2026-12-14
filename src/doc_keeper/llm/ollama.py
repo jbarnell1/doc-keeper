@@ -26,12 +26,24 @@ STRICT_RETRY = (
 )
 
 
+# Ollama answers 500 when it stops a reply that loops on one token. That is the model failing on
+# this input, not the server being down, so it must count as a failed attempt.
+RUNAWAY_REPLY = "token repeat limit reached"
+
+
 class OllamaError(Exception):
     pass
 
 
 class OllamaUnavailable(OllamaError):
     """Server down, model loading failed, or timed out; retry later."""
+
+
+def _http_error(path: str, status: int, text: str) -> OllamaError:
+    unavailable = status >= 500 and RUNAWAY_REPLY not in text
+    return (OllamaUnavailable if unavailable else OllamaError)(
+        f"{path}: HTTP {status} {text[:300]}"
+    )
 
 
 @dataclass(frozen=True)
@@ -66,10 +78,8 @@ class OllamaClient:
             response = self._http.post(path, json=body)
         except httpx.TransportError as exc:
             raise OllamaUnavailable(f"{path}: {exc}") from exc
-        if response.status_code >= 500:
-            raise OllamaUnavailable(f"{path}: HTTP {response.status_code} {response.text[:300]}")
         if response.status_code >= 400:
-            raise OllamaError(f"{path}: HTTP {response.status_code} {response.text[:300]}")
+            raise _http_error(path, response.status_code, response.text)
         return response.json()
 
     def chat(
@@ -125,9 +135,7 @@ class OllamaClient:
             with self._http.stream("POST", "/api/chat", json=body) as response:
                 if response.status_code >= 400:
                     response.read()
-                    raise (OllamaUnavailable if response.status_code >= 500 else OllamaError)(
-                        f"/api/chat: HTTP {response.status_code} {response.text[:300]}"
-                    )
+                    raise _http_error("/api/chat", response.status_code, response.text)
                 for line in response.iter_lines():
                     if line.strip():
                         yield json.loads(line)

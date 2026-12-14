@@ -313,6 +313,7 @@ class FakeOllama:
         self.loaded: list[str] = []
         self.calls: list[dict[str, Any]] = []
         self.fail_next: list[int] = []
+        self.fail_text = "model error"
 
     def client(self) -> Any:
         from doc_keeper.llm.ollama import OllamaClient
@@ -321,7 +322,7 @@ class FakeOllama:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         if self.fail_next:
-            return httpx.Response(self.fail_next.pop(0), text="model error")
+            return httpx.Response(self.fail_next.pop(0), text=self.fail_text)
         if request.url.path == "/api/ps":
             return httpx.Response(200, json={"models": [{"name": m} for m in self.loaded]})
         body = json.loads(request.read())
