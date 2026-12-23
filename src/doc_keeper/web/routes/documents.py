@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import ValidationError
 from starlette.background import BackgroundTask
 
@@ -18,7 +18,7 @@ from doc_keeper import vocab
 from doc_keeper.config import Settings
 from doc_keeper.documents import edit, links, page_images, repo, service
 from doc_keeper.inventory import items, locations, people, subscriptions, suggestions
-from doc_keeper.paperless.client import PaperlessClient, PaperlessError
+from doc_keeper.paperless.client import PaperlessClient, PaperlessError, PaperlessUnavailable
 from doc_keeper.paperless.taxonomy import Taxonomy
 from doc_keeper.web.deps import get_conn, get_paperless, get_settings, get_taxonomy
 from doc_keeper.web.render import page, partial
@@ -135,6 +135,25 @@ def thumbnail(
     )
 
 
+@router.get("/d/{paperless_id}/pages")
+def page_list(
+    paperless_id: int,
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> JSONResponse:
+    """What the full-screen viewer needs to lay a document out: the size of each page picture,
+    and how many pages Keeper draws at most (ADR-049)."""
+    try:
+        sizes = page_images.page_sizes(paperless, settings, paperless_id)
+    except PaperlessUnavailable as exc:
+        raise HTTPException(503, "The vault is not answering") from exc
+    except (LookupError, PaperlessError) as exc:
+        raise HTTPException(404, "No pictures of this document") from exc
+    return JSONResponse(
+        {"pages": [{"w": w, "h": h} for w, h in sizes], "limit": page_images.MAX_PAGES}
+    )
+
+
 @router.get("/d/{paperless_id}/page/{page}")
 def page_image(
     paperless_id: int,
@@ -142,10 +161,13 @@ def page_image(
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     settings: Annotated[Settings, Depends(get_settings)],
     thumb: bool = False,
+    sharp: bool = False,
 ) -> Response:
-    """One page of the original as a picture (ADR-038)."""
+    """One page of the original as a picture (ADR-038), or a sharp copy for zooming (ADR-049)."""
     try:
-        content = page_images.page_jpeg(paperless, settings, paperless_id, page, thumb=thumb)
+        content = page_images.page_jpeg(
+            paperless, settings, paperless_id, page, thumb=thumb, sharp=sharp
+        )
     except (LookupError, PaperlessError) as exc:
         raise HTTPException(404, "No such page") from exc
     return Response(

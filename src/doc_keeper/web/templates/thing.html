@@ -31,7 +31,7 @@
 <div class="card list">
   {% for d in documents %}
   <div class="doc-row">
-    <a href="{{ base }}/d/{{ d.paperless_id }}"><img class="mini-thumb" src="{{ base }}/d/{{ d.paperless_id }}/thumb" alt="" loading="lazy"></a>
+    <a href="{{ base }}/d/{{ d.paperless_id }}"><img class="mini-thumb" src="{{ base }}/d/{{ d.paperless_id }}/thumb" alt="" loading="lazy" data-view-doc="{{ d.paperless_id }}" data-view-title="{{ d.title or "Untitled document" }}"></a>
     <a class="grow plain" href="{{ base }}/d/{{ d.paperless_id }}">
       <div class="name">{{ d.title or "Untitled document" }}</div>
       {% set role_label = roles.get(d.role, d.role) %}<div class="muted">{{ role_label }}{% if type_label(d.doc_type) != role_label %} · {{ type_label(d.doc_type) }}{% endif %}{% if d.created_date %} · {{ d.created_date }}{% endif %}</div>

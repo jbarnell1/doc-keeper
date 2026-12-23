@@ -20,6 +20,7 @@ register_heif_opener()
 
 RENDER_DPI = 200
 MODEL_MAX_SIDE = 1600
+UNREADABLE = (pdfium.PdfiumError, OSError)  # a broken PDF, or a picture Pillow cannot open
 
 
 def page_count(path: Path, mime: str) -> int:
@@ -48,6 +49,30 @@ def iter_pages(
         if max_side:
             img.draft("RGB", (max_side, max_side))  # JPEG: decode at reduced size, much faster
         yield ImageOps.exif_transpose(img).convert("RGB")
+
+
+def render_page(path: Path, mime: str, page: int, *, max_side: int, dpi: int) -> Image.Image:
+    """One upright RGB page (1-based), no larger than ``max_side`` and, for a PDF, no finer than
+    ``dpi``. IndexError if the file has no such page."""
+    if mime == "application/pdf":
+        with pdfium.PdfDocument(path) as pdf:
+            if not 1 <= page <= len(pdf):
+                raise IndexError(page)
+            target = pdf[page - 1]
+            scale = min(dpi / 72, max_side / max(target.get_size()))
+            return target.render(scale=scale).to_pil().convert("RGB")
+    if page != 1:
+        raise IndexError(page)
+    with Image.open(path) as img:
+        upright = ImageOps.exif_transpose(img).convert("RGB")
+    upright.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    return upright
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    """(width, height) of a stored picture, read from its header."""
+    with Image.open(path) as img:
+        return img.size
 
 
 def load_pages(path: Path, mime: str, max_pages: int) -> list[Image.Image]:

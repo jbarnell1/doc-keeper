@@ -135,8 +135,9 @@ All through `deploy/paperless/pl.sh` (WSL):
 - Open WebUI reaches Keeper's tools at `http://doc-keeper:8766/mcp` over lab's `apps`
   Docker network (the "Doc Keeper" tool server, ADR-046). If the tools stop answering,
   `docker compose restart keeper` in the docs stack.
-- Page pictures (`/docs/d/<id>/page/<n>`) are cached in
-  `~/.local/share/doc-keeper/derived/pages/` and can be deleted any time (ADR-038).
+- Page pictures (`/docs/d/<id>/page/<n>`, and the sharp copies the full-screen viewer asks
+  for when zoomed in) are cached in `~/.local/share/doc-keeper/derived/pages/` and can be
+  deleted any time (ADR-038, ADR-049).
 - The old `agent_log` table (questions and answers from Keeper's former chat) is kept but no
   longer written.
 

@@ -48,6 +48,8 @@ Build order and status. Each phase is one pull request. "Done when" is the verif
 - [x] Hybrid search: stemmed words + trigram numbers + meaning, RRF, filters, safe queries
 - [x] Documents tab: live search, type-group and expiring chips, thumbnails, highlighted snippets
 - [x] `dk reindex`; reconcile indexes anything never indexed
+- [x] Full-screen page viewer: tap a document's picture to read it, zoom and page through it
+      (ADR-049)
 
 ## Phase 6a: Things ✅
 - [x] Household members, places, things / vehicles / property (Homebox fields; ADR-014, ADR-027)

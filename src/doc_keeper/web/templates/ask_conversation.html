@@ -17,7 +17,8 @@
   {% if t.answer %}<div class="cm bot" data-rich>{{ t.answer }}</div>{% endif %}
   {% for a in t.actions %}{% include "partials/ask_action.html" %}{% endfor %}
   {% for line in t.results %}<div class="cm bot result">{{ line }}</div>{% endfor %}
-  {% if t.sources %}<div class="sources">{% for s in t.sources %}<a class="source" href="{{ base }}/d/{{ s.id }}">{{ s.title }}{% if s.pages %}, page {{ s.pages | join(", ") }}{% endif %}</a>{% endfor %}</div>{% endif %}
+  {% if t.sources %}<div class="sources">{% for s in t.sources %}<a class="source" href="{{ base }}/d/{{ s.id }}">{{ s.title }}{% if s.pages %}, page {{ s.pages | join(", ") }}{% endif %}</a>{% endfor %}</div>
+  {% if t.sources | selectattr("pages") | list %}<div class="source-pages">{% for s in t.sources %}{% for p in (s.pages or [])[:4] %}<button class="page-pick" type="button" data-view-doc="{{ s.id }}" data-view-page="{{ p }}" data-view-title="{{ s.title }}" aria-label="View page {{ p }} of {{ s.title }} full screen"><img src="{{ base }}/d/{{ s.id }}/page/{{ p }}?thumb=1" alt="" loading="lazy"><span>Page {{ p }}</span></button>{% endfor %}{% endfor %}</div>{% endif %}{% endif %}
   {% if t.model %}<div class="ask-meta">{{ t.model }}</div>{% endif %}
 {% endfor %}
 </div>

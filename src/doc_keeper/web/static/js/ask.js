@@ -1,5 +1,6 @@
 /* Ask page (ADR-048): sends a question, reads the answer as server-sent events, shows each
- * lookup as a chip, the documents used as links, and a Confirm card for any proposed change.
+ * lookup as a chip, the documents used as links, the pages it quoted as pictures, and a
+ * Confirm card for any proposed change.
  * Model text is inserted as text (never HTML). On the conversation list, the first question
  * turns the page into the new conversation and the address follows it. */
 (function () {
@@ -142,6 +143,25 @@
           row.appendChild(link);
         });
         status.before(row);
+        // The pages the answer quoted, as small pictures that open full screen (ADR-049).
+        var strip = el("div", "source-pages");
+        e.items.forEach(function (s) {
+          (s.pages || []).slice(0, 4).forEach(function (p) {
+            var pick = el("button", "page-pick");
+            pick.type = "button";
+            pick.dataset.viewDoc = s.id;
+            pick.dataset.viewPage = p;
+            pick.dataset.viewTitle = s.title;
+            pick.setAttribute("aria-label", "View page " + p + " of " + s.title + " full screen");
+            var picture = el("img");
+            picture.src = base + "/d/" + s.id + "/page/" + p + "?thumb=1";
+            picture.alt = "";
+            pick.appendChild(picture);
+            pick.appendChild(el("span", "", "Page " + p));
+            strip.appendChild(pick);
+          });
+        });
+        if (strip.children.length) status.before(strip);
       } else if (e.type === "error") {
         status.before(el("div", "cm bot error", e.message));
       }

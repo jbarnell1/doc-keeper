@@ -3,7 +3,10 @@
 {% block body %}
 {% set r = doc.row %}
 <div class="doc-head">
-  <img class="doc-thumb" src="{{ base }}/d/{{ r.paperless_id }}/thumb" alt="Preview of {{ r.title }}" loading="lazy">
+  <button class="doc-thumb-btn" type="button" data-view-doc="{{ r.paperless_id }}" data-view-title="{{ r.title or "Untitled document" }}" aria-label="View {{ r.title or "this document" }} full screen">
+    <img class="doc-thumb" src="{{ base }}/d/{{ r.paperless_id }}/thumb" alt="" loading="lazy">
+    <span class="thumb-zoom" aria-hidden="true"><svg><use href="#i-expand"/></svg></span>
+  </button>
   <div class="grow">
     <span class="chip muted">{{ doc.type_label }}</span>
     <h1 class="page">{{ r.title or "Untitled document" }}</h1>
@@ -102,6 +105,7 @@
 </div>
 
 <div class="actions" style="margin-top:18px">
+  <button class="btn wide" type="button" data-view-doc="{{ r.paperless_id }}" data-view-title="{{ r.title or "Untitled document" }}"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg>View full screen</button>
   <a class="btn ghost" href="{{ base }}/d/{{ r.paperless_id }}/original">Download original</a>
   <a class="btn ghost" href="{{ vault_link }}">Open in vault</a>
   <form method="post" action="{{ base }}/d/{{ r.paperless_id }}/reread" style="flex:1 1 140px;display:flex"><button class="btn ghost" type="submit" style="flex:1">Read again</button></form>

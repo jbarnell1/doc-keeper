@@ -15,7 +15,7 @@ importScripts(BASE + "/static/js/queue.js?v=" + VERSION);
 
 var PRECACHE = [
   "/static/css/app.css", "/static/js/app.js", "/static/js/queue.js", "/static/js/capture.js",
-  "/static/js/ask.js",
+  "/static/js/ask.js", "/static/js/viewer.js",
   "/static/vendor/htmx.min.js", "/static/icons/icon.svg"
 ].map(function (p) { return BASE + p + "?v=" + VERSION; });
 

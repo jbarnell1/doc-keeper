@@ -1,6 +1,7 @@
 {% macro doc_row(id, title, doc_type, correspondent, created, expires, snippet=None) %}
 <a class="doc-row" href="{{ base }}/d/{{ id }}">
-  <img class="mini-thumb" src="{{ base }}/d/{{ id }}/thumb" alt="" loading="lazy">
+  {# Tapping the picture opens the pages full screen (ADR-049); the rest of the row opens the document. #}
+  <img class="mini-thumb" src="{{ base }}/d/{{ id }}/thumb" alt="" loading="lazy" data-view-doc="{{ id }}" data-view-title="{{ title or "Untitled document" }}">
   <div class="grow">
     <div class="name">{{ title or "Untitled document" }}</div>
     <div class="muted">{{ type_label(doc_type) }}{% if correspondent %} · {{ correspondent }}{% endif %}{% if created %} · {{ created }}{% endif %}</div>
