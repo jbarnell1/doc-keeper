@@ -274,3 +274,46 @@ body:has(.sticky-save) .fab { bottom: calc(var(--nav-safe) + 66px); } /* clear o
 .starter { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .86rem; cursor: pointer; }
 .ask-row { align-items: center; }
 .ask-row .name { font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+
+/* full-screen page viewer (ADR-049): the stage takes every touch, the bars float over it */
+html.viewer-open { overflow: hidden; }
+[data-view-doc] { cursor: zoom-in; }
+.doc-thumb-btn { position: relative; flex: none; width: 96px; max-width: 30%; padding: 0; border: 0; background: none; border-radius: 12px; }
+.doc-thumb-btn .doc-thumb { display: block; width: 100%; max-width: none; }
+.thumb-zoom { position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 8px; background: rgba(0, 0, 0, .66); color: #fff; }
+.thumb-zoom svg { width: 15px; height: 15px; }
+.source-pages { display: flex; gap: 8px; align-self: flex-start; max-width: 100%; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.page-pick { position: relative; flex: none; width: 84px; padding: 0; overflow: hidden; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--bg2); font: inherit; color: #fff; }
+.page-pick img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+.page-pick span { position: absolute; left: 5px; bottom: 5px; padding: 1px 7px; border-radius: 999px; font-size: .68rem; font-weight: 800;
+  background: rgba(0, 0, 0, .7); }
+.viewer { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; touch-action: none; overscroll-behavior: contain;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.viewer-stage { position: absolute; inset: 0; overflow: hidden; cursor: zoom-in; }
+.viewer-stage.zoomed { cursor: grab; }
+.viewer-img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; background: #1a2029;
+  -webkit-user-drag: none; -webkit-touch-callout: none; }
+.viewer-note { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 96px 28px; text-align: center;
+  color: #c5ccd6; font-size: .98rem; }
+.viewer-bar { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  pointer-events: none; transition: opacity .18s ease; }
+.viewer-bar > * { pointer-events: auto; }
+.viewer-top { top: 0; padding-top: calc(10px + env(safe-area-inset-top, 0px)); background: linear-gradient(180deg, rgba(0, 0, 0, .7), transparent); }
+.viewer-bottom { bottom: 0; justify-content: center; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, rgba(0, 0, 0, .7), transparent); }
+.viewer.bare .viewer-bar, .viewer.bare .viewer-hint { opacity: 0; }
+.viewer.bare .viewer-bar > * { pointer-events: none; }
+.viewer-btn { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(22, 27, 35, .82); border: 1px solid rgba(255, 255, 255, .18); color: #fff; }
+.viewer-btn svg { width: 22px; height: 22px; }
+.viewer-btn:disabled { opacity: .35; cursor: default; }
+.viewer-title { min-width: 0; margin-right: auto; padding: 9px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: 999px; font-weight: 650; font-size: .9rem; background: rgba(22, 27, 35, .82); border: 1px solid rgba(255, 255, 255, .18); }
+.viewer-bar > .viewer-title { pointer-events: none; }
+.viewer-count { min-width: 8.5em; padding: 9px 14px; border-radius: 999px; text-align: center; font-weight: 700; font-size: .88rem;
+  font-variant-numeric: tabular-nums; background: rgba(22, 27, 35, .82); border: 1px solid rgba(255, 255, 255, .18); }
+.viewer-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom, 0px)); margin: 0;
+  width: max-content; max-width: calc(100% - 32px); padding: 7px 14px; border-radius: 12px; text-align: center; font-size: .8rem; font-weight: 600;
+  background: rgba(22, 27, 35, .9); border: 1px solid rgba(255, 255, 255, .18); pointer-events: none; transition: opacity .18s ease; }

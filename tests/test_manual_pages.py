@@ -109,3 +109,6 @@ def test_page_route(client: TestClient, server: FakePaperless) -> None:
     assert page.status_code == 200 and page.headers["content-type"] == "image/jpeg"
     assert client.get(f"/d/{doc.id}/page/2", params={"thumb": 1}).status_code == 200
     assert client.get(f"/d/{doc.id}/page/7").status_code == 404
+    sharp = client.get(f"/d/{doc.id}/page/2", params={"sharp": 1})
+    assert sharp.status_code == 200 and len(sharp.content) > len(page.content)
+    assert client.get(f"/d/{doc.id}/page/7", params={"sharp": 1}).status_code == 404
