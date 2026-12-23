@@ -6,6 +6,32 @@ restating rationale.
 
 ## Decisions
 
+### ADR-049 - Tapping a document's picture opens its pages full screen in the app
+**2026-12-23.** The owner found a manual from the phone while fixing the coffee machine, and
+reading it meant downloading the PDF. Now every document picture opens a full-screen viewer
+inside the app: the picture on the document page, the small ones in lists and search results,
+and the quoted pages under an Ask answer. Pinch or double tap to zoom, drag to move, swipe or
+use the arrows to change page, and X, Escape or the phone's Back to close. "Download original"
+stays as the second choice.
+- **Pictures:** the page pictures Keeper already draws (ADR-038, 1600 px) match a phone screen
+  about one to one. Zoomed in past that, the viewer asks for a sharp copy of that one page
+  (3200 px, at most 400 DPI of a PDF, never larger than a photo's own pixels), drawn from the
+  untouched original on first request and cached beside the others. `GET /d/{id}/pages` gives
+  the size of each page so a page is laid out before its picture arrives.
+- **Viewer:** `viewer.js`, plain JavaScript and no library. The stage takes every touch itself,
+  so zooming never depends on the browser's own page zoom. Opening adds one history entry so
+  Back closes the viewer; the viewer handles that entry before htmx does, so the search page
+  under it is not reloaded.
+- **Ask answers** show the quoted pages as small pictures again, as ADR-038 described before
+  the chat sheet was removed (ADR-043).
+Limits kept: 60 pages per document (ADR-038; the viewer says so on the last page) and the
+installed app stays in portrait. In development a 12-page scanned manual opened in about a
+second the first time. Rejected: opening the PDF in the browser's viewer (on Android that is a
+download, the problem being fixed); pdf.js in the app (more than 1 MB of script plus the whole PDF
+over mobile data, and photos would still need a second path); drawing every page sharp up front
+(four times the pixels for pages nobody zooms into); a plain page of pictures with the
+browser's own pinch zoom (it zooms the whole app along with the picture).
+
 ### ADR-048 - Keeper's own Ask page returns, answered by the 4070 through the GPU gateway
 **2026-11-11.** The owner wants a full AI page in Keeper, like SelfKept's, rather than a button
 that opens Open WebUI. Keeper runs on lab (ADR-047) and every model call goes to gpu-desktop's GPU

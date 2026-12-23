@@ -44,6 +44,7 @@ subscriptions, people), reminders, hybrid search, the local MCP agent, and encry
 | Things, vehicles, property, locations, people | Keeper | Homebox-style field list (ADR-014) |
 | Maintenance schedules + log, subscriptions/policies | Keeper | |
 | Reminders and email digest | Keeper | Expiries, warranties, renewals, maintenance |
+| Page pictures and the full-screen page viewer | Keeper | Drawn from the original on demand into `derived/pages` (ADR-038, ADR-049) |
 | Hybrid search index (FTS5 + trigram + vectors) | Keeper | Mirror of Paperless content + Keeper records (ADR-015) |
 | Agent (Ask page; MCP server for Open WebUI) | Keeper | Models on the 4070 via the GPU gateway (ADR-016, ADR-043, ADR-048) |
 | Backups | Keeper | Paperless export + DB snapshot, restic (ADR-005, ADR-009) |
